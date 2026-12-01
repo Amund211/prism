@@ -9,7 +9,7 @@ authors = [
 requires-python = ">=3.14"
 dependencies = [
     "platformdirs==4.14.8",
-    "cachetools==7.3.3",
+    "cachetools==8.0.2",
     "filelock==4.3.1",
     "requests==2.34.2",
     "toml==0.10.2",
