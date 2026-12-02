@@ -3,6 +3,10 @@ name: Python linting
 permissions:
   contents: read
 
+env:
+  # Fail instead of re-resolving when uv.lock is out of date
+  UV_LOCKED: 1
+
 on:
   pull_request:
     paths:
@@ -34,10 +38,10 @@ jobs:
 
       - name: Install dependencies
         run: |
-          uv sync
+          uv sync --locked
 
       - name: Check for formatting/linting errors
         run: |
-          uv run isort --check-only .
-          uv run black --check .
-          uv run flake8 --count --statistics .
+          uv run --locked isort --check-only .
+          uv run --locked black --check .
+          uv run --locked flake8 --count --statistics .
