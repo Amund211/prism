@@ -247,6 +247,21 @@ jobs:
             fi
           fi
 
+      - name: Test the tab-list reader in the built binary
+        if: matrix.OS_NAME != 'mac'
+        run: bash tests/tabcap_integration.sh "dist/$SIMPLE_NAME$RESULT_EXTENSION"
+
+      # Tabcap is off on macOS: its deps have no universal2 wheels
+      - name: Check that the tab-list reader deps are not bundled (mac)
+        if: matrix.OS_NAME == 'mac'
+        run: |
+          found="$(find "dist/$SIMPLE_NAME.app" \( -name 'cv2' -o -name 'onnxruntime' -o -name 'numpy' -o -name 'scipy' \) -print)"
+          if [ -n "$found" ]; then
+            echo "$found"
+            echo '::error::tabcap deps are in the macOS bundle'
+            exit 1
+          fi
+
       - name: Prepare to package app bundle to disk image (mac)
         if: matrix.OS_NAME == 'mac'
         run: |
