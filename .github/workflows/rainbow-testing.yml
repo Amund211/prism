@@ -176,4 +176,8 @@ jobs:
 
             - name: Test
               timeout-minutes: 10
-              run: pnpm run test:ui:${{ matrix.browser }} --shard=${{ matrix.shard }}/${{ matrix.total }}
+              env:
+                  BROWSER: ${{ matrix.browser }}
+                  SHARD: ${{ matrix.shard }}
+                  TOTAL: ${{ matrix.total }}
+              run: pnpm run "test:ui:$BROWSER" "--shard=$SHARD/$TOTAL"

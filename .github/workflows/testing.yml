@@ -69,13 +69,18 @@ jobs:
       - name: Test proof-of-work solvers through the overlay
         run: bash tests/pow_integration.sh uv run --locked prism_overlay.py
 
-      - name: tee | stderr
-        if: runner.os != 'Windows'
-        run: |
-          echo 'TEE_STDERR=| tee /dev/stderr' >> "$GITHUB_ENV"
-
       - name: Test ssl system certs
+        env:
+          INSTALL_CA_CERT: ${{ matrix.INSTALL_CA_CERT }}
         run: |
+          tee_stderr() {
+            if [ "$RUNNER_OS" != Windows ]; then
+              tee /dev/stderr
+            else
+              cat
+            fi
+          }
+
           certifi_ca_certs="$(uv run --locked python -m certifi)"
 
           (
@@ -89,7 +94,7 @@ jobs:
             sleep 1
 
             echo 'Ensure request succeeds with local ca' >&2
-            curl --ssl-no-revoke --fail --silent https://localhost:12345 --cacert local-ca.pem ${{ env.TEE_STDERR }} | grep '^Hello world' >/dev/null 2>&1
+            curl --ssl-no-revoke --fail --silent https://localhost:12345 --cacert local-ca.pem | tee_stderr | grep '^Hello world' >/dev/null 2>&1
 
             echo 'Ensure request fails with certifi ca' >&2
             if curl --ssl-no-revoke --fail --silent --show-error https://localhost:12345 --cacert "$certifi_ca_certs" >/dev/null; then
@@ -98,7 +103,7 @@ jobs:
             fi
 
             echo 'Install certs' >&2
-            ${{ matrix.INSTALL_CA_CERT }}
+            eval "$INSTALL_CA_CERT"
           )
 
           # Create placeholder logfile
@@ -109,14 +114,14 @@ jobs:
           # Don't open the settings prompt
           echo 'autowho = true' >> included_certs_settings.toml
 
-          uv run --locked prism_overlay.py --test-ssl --settings=included_certs_settings.toml --logfile=latest.log ${{ env.TEE_STDERR }} | grep '^Caught missing local issuer SSLError: ' >/dev/null 2>&1
+          uv run --locked prism_overlay.py --test-ssl --settings=included_certs_settings.toml --logfile=latest.log | tee_stderr | grep '^Caught missing local issuer SSLError: ' >/dev/null 2>&1
 
           echo 'Ensure request succeeds when using system certs' >&2
           echo 'use_included_certs = false' > system_certs_settings.toml
           # Don't open the settings prompt
           echo 'autowho = true' >> system_certs_settings.toml
 
-          uv run --locked prism_overlay.py --test-ssl --settings=system_certs_settings.toml --logfile=latest.log ${{ env.TEE_STDERR }} | grep '^Got response: Hello world' >/dev/null 2>&1
+          uv run --locked prism_overlay.py --test-ssl --settings=system_certs_settings.toml --logfile=latest.log | tee_stderr | grep '^Got response: Hello world' >/dev/null 2>&1
 
   build:
     runs-on: ${{ matrix.os }}
@@ -146,6 +151,10 @@ jobs:
             # Pass --windowed to build a .app bundle
             # Use --onedir instead of --onefile to avoid repeated security scans on startup
             PYINSTALLER_ARGS: --target-architecture universal2 --windowed --onedir
+    env:
+      OS_NAME: ${{ matrix.OS_NAME }}
+      RESULT_EXTENSION: ${{ matrix.RESULT_EXTENSION }}
+      PYINSTALLER_ARGS: ${{ matrix.PYINSTALLER_ARGS }}
     defaults:
       run:
         shell: bash
@@ -168,7 +177,7 @@ jobs:
           {
             echo "VERSION_STRING=$VERSION_STRING"
             echo "SIMPLE_NAME=prism-$VERSION_STRING"
-            echo "BUILD_RESULT_NAME=prism-$VERSION_STRING-${{ matrix.OS_NAME }}${{ matrix.RESULT_EXTENSION }}"
+            echo "BUILD_RESULT_NAME=prism-$VERSION_STRING-$OS_NAME$RESULT_EXTENSION"
           } >> "$GITHUB_ENV"
 
       - name: Build native proof-of-work solver
@@ -185,21 +194,21 @@ jobs:
       - name: Build binary with pyinstaller
         run: |
           uv run --locked add_version_to_icon.py  # Create the icon file
-          uv run --locked pyinstaller prism_overlay.py --noconfirm --icon=pyinstaller/who_with_version.ico --name "${{ env.SIMPLE_NAME }}" --additional-hooks-dir=pyinstaller ${{ matrix.PYINSTALLER_ARGS }}
+          uv run --locked pyinstaller prism_overlay.py --noconfirm --icon=pyinstaller/who_with_version.ico --name "$SIMPLE_NAME" --additional-hooks-dir=pyinstaller $PYINSTALLER_ARGS
 
       - name: Test proof-of-work solvers in the built binary
         run: |
-          if [ "${{ matrix.OS_NAME }}" = mac ]; then
-            binary="dist/${{ env.SIMPLE_NAME }}.app/Contents/MacOS/${{ env.SIMPLE_NAME }}"
+          if [ "$OS_NAME" = mac ]; then
+            binary="dist/$SIMPLE_NAME.app/Contents/MacOS/$SIMPLE_NAME"
           else
-            binary="dist/${{ env.SIMPLE_NAME }}${{ matrix.RESULT_EXTENSION }}"
+            binary="dist/$SIMPLE_NAME$RESULT_EXTENSION"
           fi
 
           # Asserts the solver by name, so a library missing from the bundle
           # can't pass by falling back to Python
           bash tests/pow_integration.sh "$binary"
 
-          if [ "${{ matrix.OS_NAME }}" = mac ]; then
+          if [ "$OS_NAME" = mac ]; then
             if arch -x86_64 /usr/bin/true 2>/dev/null; then
               echo 'Testing the x86_64 slice under Rosetta'
               POW_TEST_ARCH=x86_64 bash tests/pow_integration.sh arch -x86_64 "$binary"
@@ -217,7 +226,7 @@ jobs:
           brew install create-dmg
 
           mkdir -p 'dist/app'
-          mv "dist/${{ env.SIMPLE_NAME }}.app" "dist/app"
+          mv "dist/$SIMPLE_NAME.app" "dist/app"
 
       - name: Package app bundle to disk image (mac)
         if: matrix.OS_NAME == 'mac'
@@ -228,15 +237,15 @@ jobs:
             # Inspired by:
             # https://www.pythonguis.com/tutorials/packaging-pyqt5-applications-pyinstaller-macos-dmg/
             if create-dmg \
-              --volname "Prism ${{ env.VERSION_STRING }} installer" \
+              --volname "Prism $VERSION_STRING installer" \
               --volicon 'pyinstaller/who_with_version.icns' \
               --window-pos 200 120 \
               --window-size 600 300 \
               --icon-size 100 \
-              --icon "${{ env.SIMPLE_NAME }}.app" 175 120 \
-              --hide-extension "${{ env.SIMPLE_NAME }}.app" \
+              --icon "$SIMPLE_NAME.app" 175 120 \
+              --hide-extension "$SIMPLE_NAME.app" \
               --app-drop-link 425 120 \
-              "${{ env.BUILD_RESULT_NAME }}" \
+              "$BUILD_RESULT_NAME" \
               "dist/app/"; then
               # Success -> continue with next step
               exit 0
@@ -251,7 +260,7 @@ jobs:
       - name: Store built binary (non-mac)
         if: matrix.OS_NAME != 'mac'
         run: |
-          mv "dist/${{ env.SIMPLE_NAME }}${{ matrix.RESULT_EXTENSION }}" "${{ env.BUILD_RESULT_NAME }}"
+          mv "dist/$SIMPLE_NAME$RESULT_EXTENSION" "$BUILD_RESULT_NAME"
 
       # Publish SLSA build provenance for the artifact we hand to users, so they
       # can verify it came out of this workflow at a known commit:
