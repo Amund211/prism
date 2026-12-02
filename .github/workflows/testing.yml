@@ -124,6 +124,35 @@ jobs:
 
           uv run --locked prism_overlay.py --test-ssl --settings=system_certs_settings.toml --logfile=latest.log | tee_stderr | grep '^Got response: Hello world' >/dev/null 2>&1
 
+  # Keeps tests/data/tabcap_expected.json in sync with the team reader
+  tabcap-fixtures:
+    name: Tabcap fixtures (train split)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: prism
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: prism/.python-version
+      - name: Install uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Install dependencies
+        run: uv sync --locked
+      # A bucket version never changes, so the manifest hash is a safe key
+      - name: Cache tabcap fixtures
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: prism/tests/data/fixtures
+          key: tabcap-fixtures-${{ hashFiles('prism/tests/data/tabcap_fixtures.json') }}
+      # Train split only: test split scores must not show up in CI logs
+      - name: Run tabcap fixture tests (train split)
+        run: uv run --locked pytest tests/prism/overlay/tabcap/test_samples.py --tabcap=train
+
   build:
     name: Build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -150,7 +179,8 @@ jobs:
             # Target universal2 so that the built binary can run on both intel and apple silicon
             # Pass --windowed to build a .app bundle
             # Use --onedir instead of --onefile to avoid repeated security scans on startup
-            PYINSTALLER_ARGS: --target-architecture universal2 --windowed --onedir
+            # Exclude tabcap deps: no universal2 wheels, and tabcap is off on macOS
+            PYINSTALLER_ARGS: --target-architecture universal2 --windowed --onedir --exclude-module PIL --exclude-module numpy --exclude-module scipy --exclude-module cv2 --exclude-module onnxruntime
     env:
       OS_NAME: ${{ matrix.OS_NAME }}
       RESULT_EXTENSION: ${{ matrix.RESULT_EXTENSION }}
