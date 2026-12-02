@@ -70,7 +70,7 @@ jobs:
         needs: [lint-and-build, ui-tests]
         permissions:
             contents: read
-            pull-requests: write
+            pull-requests: write # Comment the preview URL on the PR
         # One deploy per branch at a time; a newer run replaces a waiting one
         concurrency:
             group: pages-deploy-${{ github.head_ref || github.ref_name }}
