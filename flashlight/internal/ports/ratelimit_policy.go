@@ -48,7 +48,8 @@ const prismLookupsPerGame = 16
 
 var (
 	// Short buckets allow a few games at once. Long buckets set the sustained
-	// pace: microsoft 1 game per 2.2 min, anonymous and none 1 game per 8 min.
+	// pace: microsoft 1 game per 2.2 min, anonymous 1 game per 8 min, none 1
+	// game per 10 min.
 	PrismRateLimitPolicy = RateLimitPolicy{ // playerdata, tags, account
 		UnauthedIP:     Rate{4, 120},
 		UnauthedIPLong: &longIPRate,
@@ -57,12 +58,12 @@ var (
 			TierAnonymous: {0.3, 3 * prismLookupsPerGame}, // {0.3, 48}
 			// TODO: Reduce heavily as users move to clients with auth, and the
 			// remaining traffic is mostly abuse.
-			TierNone: {0.3, 3 * prismLookupsPerGame}, // {0.3, 48}
+			TierNone: {0.2, 2 * prismLookupsPerGame}, // {0.2, 32}
 		},
 		IdentityLong: map[Tier]Rate{
 			TierMicrosoft: {prismLookupsPerGame / (2.2 * 60), 10 * prismLookupsPerGame}, // {0.121, 160}
 			TierAnonymous: {prismLookupsPerGame / (8 * 60.0), 8 * prismLookupsPerGame},  // {0.0333, 128}
-			TierNone:      {prismLookupsPerGame / (8 * 60.0), 8 * prismLookupsPerGame},  // {0.0333, 128}
+			TierNone:      {prismLookupsPerGame / (10 * 60.0), 6 * prismLookupsPerGame}, // {0.0267, 96}
 		},
 	}
 	StatsRateLimitPolicy = RateLimitPolicy{ // history, wrapped
