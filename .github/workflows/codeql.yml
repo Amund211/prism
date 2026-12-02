@@ -3,6 +3,10 @@ name: CodeQL
 permissions:
   contents: read
 
+env:
+  # Fail instead of re-resolving when uv.lock is out of date
+  UV_LOCKED: 1
+
 on:
   push:
     branches: [main]
@@ -67,7 +71,7 @@ jobs:
 
       - name: Build native proof-of-work solver
         if: matrix.build-mode == 'manual'
-        run: uv run build_powsolve.py
+        run: uv run --locked build_powsolve.py
 
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4

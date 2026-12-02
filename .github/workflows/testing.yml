@@ -3,6 +3,10 @@ name: Python testing
 permissions:
   contents: read
 
+env:
+  # Fail instead of re-resolving when uv.lock is out of date
+  UV_LOCKED: 1
+
 on:
   pull_request:
     paths:
@@ -49,19 +53,19 @@ jobs:
         run: uv sync --locked
 
       - name: Build native proof-of-work solver
-        run: uv run build_powsolve.py
+        run: uv run --locked build_powsolve.py
 
       - name: Run typechecking
         run: |
-          uv run mypy --strict .
+          uv run --locked mypy --strict .
 
       - name: Run tests
         run: |
-          uv run coverage run
-          uv run coverage report
+          uv run --locked coverage run
+          uv run --locked coverage report
 
       - name: Test proof-of-work solvers through the overlay
-        run: bash tests/pow_integration.sh uv run prism_overlay.py
+        run: bash tests/pow_integration.sh uv run --locked prism_overlay.py
 
       - name: tee | stderr
         if: runner.os != 'Windows'
@@ -70,7 +74,7 @@ jobs:
 
       - name: Test ssl system certs
         run: |
-          certifi_ca_certs="$(uv run python -m certifi)"
+          certifi_ca_certs="$(uv run --locked python -m certifi)"
 
           (
             cd tests/system_certs
@@ -79,7 +83,7 @@ jobs:
             sh print.sh
 
             echo "Run local https server and ensure it's running" >&2
-            uv run server.py >/dev/null 2>&1 &
+            uv run --locked server.py >/dev/null 2>&1 &
             sleep 1
 
             echo 'Ensure request succeeds with local ca' >&2
@@ -103,14 +107,14 @@ jobs:
           # Don't open the settings prompt
           echo 'autowho = true' >> included_certs_settings.toml
 
-          uv run prism_overlay.py --test-ssl --settings=included_certs_settings.toml --logfile=latest.log ${{ env.TEE_STDERR }} | grep '^Caught missing local issuer SSLError: ' >/dev/null 2>&1
+          uv run --locked prism_overlay.py --test-ssl --settings=included_certs_settings.toml --logfile=latest.log ${{ env.TEE_STDERR }} | grep '^Caught missing local issuer SSLError: ' >/dev/null 2>&1
 
           echo 'Ensure request succeeds when using system certs' >&2
           echo 'use_included_certs = false' > system_certs_settings.toml
           # Don't open the settings prompt
           echo 'autowho = true' >> system_certs_settings.toml
 
-          uv run prism_overlay.py --test-ssl --settings=system_certs_settings.toml --logfile=latest.log ${{ env.TEE_STDERR }} | grep '^Got response: Hello world' >/dev/null 2>&1
+          uv run --locked prism_overlay.py --test-ssl --settings=system_certs_settings.toml --logfile=latest.log ${{ env.TEE_STDERR }} | grep '^Got response: Hello world' >/dev/null 2>&1
 
   build:
     runs-on: ${{ matrix.os }}
@@ -156,7 +160,7 @@ jobs:
         run: |
           uv sync --locked
 
-          VERSION_STRING="$(uv run python -c 'from prism import VERSION_STRING; print(VERSION_STRING)')"
+          VERSION_STRING="$(uv run --locked python -c 'from prism import VERSION_STRING; print(VERSION_STRING)')"
           {
             echo "VERSION_STRING=$VERSION_STRING"
             echo "SIMPLE_NAME=prism-$VERSION_STRING"
@@ -164,7 +168,7 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Build native proof-of-work solver
-        run: uv run build_powsolve.py
+        run: uv run --locked build_powsolve.py
 
       - name: Check native solver architectures (mac)
         if: matrix.OS_NAME == 'mac'
@@ -176,8 +180,8 @@ jobs:
 
       - name: Build binary with pyinstaller
         run: |
-          uv run add_version_to_icon.py  # Create the icon file
-          uv run pyinstaller prism_overlay.py --noconfirm --icon=pyinstaller/who_with_version.ico --name "${{ env.SIMPLE_NAME }}" --additional-hooks-dir=pyinstaller ${{ matrix.PYINSTALLER_ARGS }}
+          uv run --locked add_version_to_icon.py  # Create the icon file
+          uv run --locked pyinstaller prism_overlay.py --noconfirm --icon=pyinstaller/who_with_version.ico --name "${{ env.SIMPLE_NAME }}" --additional-hooks-dir=pyinstaller ${{ matrix.PYINSTALLER_ARGS }}
 
       - name: Test proof-of-work solvers in the built binary
         run: |
