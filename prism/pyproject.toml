@@ -72,13 +72,14 @@ exclude = '''
   | dist
   | venv
   | .venv
+  | tabcap-train
 )/
 '''
 
 [tool.isort]
 profile = "black"
 known_first_party = "prism"
-skip = ".git,.mypy_cache,__pycache__,build,dist,venv,.venv"
+skip = ".git,.mypy_cache,__pycache__,build,dist,venv,.venv,tabcap-train"
 
 [tool.mypy]
 exclude = [
@@ -89,7 +90,13 @@ exclude = [
   '^dist/$',
   '^venv/$',
   '^.venv/$',
+  # Own uv project with its own hooks (lab code, not typed)
+  '^tabcap-train/',
 ]
+
+[tool.pytest]
+# tabcap-train/tests belong to that uv project
+testpaths = ["tests"]
 
 [tool.coverage.run]
 source=['src/prism']
