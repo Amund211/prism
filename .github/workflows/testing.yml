@@ -127,10 +127,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read
-      # Mint an OIDC token so Sigstore can bind the provenance to this workflow
-      id-token: write
-      # Write the resulting attestation to the repo's attestation store
-      attestations: write
+      id-token: write # Mint an OIDC token so Sigstore can bind the provenance to this workflow
+      attestations: write # Write the resulting attestation to the repo's attestation store
     strategy:
       fail-fast: false
       matrix:

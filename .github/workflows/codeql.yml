@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      security-events: write
+      security-events: write # Upload CodeQL results to code scanning
     defaults:
       run:
         working-directory: prism
