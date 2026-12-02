@@ -11,6 +11,7 @@ from prism.overlay.output.cells import InfoCellValue
 from prism.overlay.output.overlay.stats_overlay import StatsOverlay
 from prism.overlay.output.overlay.utils import OverlayRowData, player_to_row
 from prism.overlay.rating import sort_players
+from prism.overlay.tabcap.worker import TabcapWorker, capture_supported
 from prism.overlay.threading import start_threads
 from prism.overlay.visibility import Visibility, get_visibility
 from prism.player import KnownPlayer, Player
@@ -243,6 +244,13 @@ def run_overlay(
 
         return visibility, info_cells, new_rows
 
+    tabcap = None
+    if capture_supported():
+        tabcap = TabcapWorker(lambda: controller.state)
+        tabcap.start()
+    else:
+        logger.info("Tabcap: screen capture not supported here")
+
     overlay = StatsOverlay(
         column_order=controller.settings.column_order,
         controller=controller,
@@ -250,5 +258,6 @@ def run_overlay(
         get_new_data=get_new_data,
         poll_interval=100,
         start_hidden=False,
+        tabcap=tabcap,
     )
     overlay.run()
