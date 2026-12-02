@@ -11,6 +11,8 @@ from prism.overlay.output.cells import InfoCellValue
 from prism.overlay.output.overlay.stats_overlay import StatsOverlay
 from prism.overlay.output.overlay.utils import OverlayRowData, player_to_row
 from prism.overlay.rating import sort_players
+from prism.overlay.state import OverlayState
+from prism.overlay.tabcap.screenshot import Team
 from prism.overlay.tabcap.worker import TabcapWorker, capture_supported
 from prism.overlay.threading import start_threads
 from prism.overlay.visibility import Visibility, get_visibility
@@ -246,7 +248,14 @@ def run_overlay(
 
     tabcap = None
     if capture_supported():
-        tabcap = TabcapWorker(lambda: controller.state)
+
+        def on_teams(state: OverlayState, teams: dict[str, Team]) -> None:
+            controller.tab_teams = controller.tab_teams.update(
+                state.last_game_start, teams
+            )
+            controller.redraw_event.set()
+
+        tabcap = TabcapWorker(lambda: controller.state, on_teams=on_teams)
         tabcap.start()
     else:
         logger.info("Tabcap: screen capture not supported here")
