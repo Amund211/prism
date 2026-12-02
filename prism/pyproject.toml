@@ -16,6 +16,11 @@ dependencies = [
     "truststore==0.10.5",
     "pynput==1.8.2",
     "pywin32==312; platform_system=='Windows'",
+    "pillow==13.0.0",
+    "numpy==2.5.4",
+    "scipy==1.18.1",
+    "opencv-python-headless==5.0.0.93",
+    "onnxruntime==1.32.0 ; python_full_version < '3.15' and sys_platform != 'darwin'",
 ]
 classifiers = [
     "Programming Language :: Python :: 3"
@@ -37,7 +42,6 @@ dev = [
     "flake8==7.5.0",
     "isort==9.0.2",
     "mypy==2.4.1",
-    "pillow==13.0.0",
     "prek==0.5.11",
     "pyinstaller==6.22.3",
     "pytest==9.2.0",
@@ -94,6 +98,11 @@ exclude = [
   '^tabcap-train/',
 ]
 
+# No type hints, and not installed on macOS
+[[tool.mypy.overrides]]
+module = ["onnxruntime", "onnxruntime.*"]
+ignore_missing_imports = true
+
 [tool.pytest]
 # tabcap-train/tests belong to that uv project
 testpaths = ["tests"]
@@ -109,5 +118,7 @@ fail_under=100
 omit=[
   'src/prism/stats.py',
   'src/prism/overlay/platform/windows.py',
+  # Tested on the fixtures by test_samples.py (pytest --tabcap=train)
+  'src/prism/overlay/tabcap/reader/front/*',
   'src/prism/discordrp/__init__.py',
 ]

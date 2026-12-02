@@ -19,6 +19,9 @@ wheels/
 # Pyinstaller generated files
 *.spec
 
+# Test fixtures downloaded from the bucket (tests/tabcap_fixtures.py)
+/tests/data/fixtures/
+
 # Coverage generated files
 .coverage
 
