@@ -23,6 +23,7 @@ on:
 
 jobs:
   test:
+    name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -124,6 +125,7 @@ jobs:
           uv run --locked prism_overlay.py --test-ssl --settings=system_certs_settings.toml --logfile=latest.log | tee_stderr | grep '^Got response: Hello world' >/dev/null 2>&1
 
   build:
+    name: Build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read

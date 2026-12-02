@@ -21,6 +21,7 @@ defaults:
 
 jobs:
     lint-and-build:
+        name: Lint and build
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -144,6 +145,7 @@ jobs:
                   gh pr comment "$PR" --edit-last --create-if-none --body "Preview: $URL (commit $SHA)"
 
     ui-tests:
+        name: UI tests (${{ matrix.browser }} ${{ matrix.shard }}/${{ matrix.total }})
         runs-on: ubuntu-latest
         container:
             # https://mcr.microsoft.com/en-us/artifact/mar/playwright/tags
