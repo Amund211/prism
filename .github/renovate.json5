@@ -14,6 +14,9 @@
     // The pre-commit manager is disabled by default in renovate, so opt in
     // explicitly. It finds the nested prism/, flashlight/, rainbow/ configs.
     ":enablePreCommit",
+    // Updates `# renovate: datasource=... depName=...` annotated `*_VERSION`
+    // env vars in workflows, such as ZIZMOR_VERSION in zizmor.yml.
+    "customManagers:githubActionsVersions",
     // config:recommended would use fix(deps) for runtime dependencies.
     // Everything in this repo's history is chore(deps) — keep it uniform.
     ":semanticCommitTypeAll(chore)",

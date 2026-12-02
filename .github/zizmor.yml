@@ -1,0 +1,5 @@
+rules:
+  # Only guards against wasted runner minutes, not a security issue. Adding
+  # concurrency groups has caused issues here before.
+  concurrency-limits:
+    disable: true
