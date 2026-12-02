@@ -16,6 +16,7 @@ dependencies = [
     "truststore==0.10.5",
     "pynput==1.8.2",
     "pywin32==312; platform_system=='Windows'",
+    "mss==10.2.0",
     "pillow==13.0.0",
     "numpy==2.5.4",
     "scipy==1.18.1",

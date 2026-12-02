@@ -396,6 +396,15 @@ wheels = [
 ]
 
 [[package]]
+name = "mss"
+version = "10.2.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/e5/5d/eee782a6d674f562c946ae6a026f4c595ea2b7b031f290bf9fbf60da09b5/mss-10.2.0.tar.gz", hash = "sha256:ab271860775545e62f29d7b11f82f279ac1048f5bbdd26cfad84830208dbd393", size = 200317, upload-time = "2026-04-23T10:44:57.305Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/f2/c3/313e14f245c79b4c05bd0f3a84a4813aa26fa10f8993aebd91d04c5fad3f/mss-10.2.0-py3-none-any.whl", hash = "sha256:e79f428899280e7e64e38365b5bfed683851ebea807eeaeadaf06eb8e0d67197", size = 67106, upload-time = "2026-04-23T10:44:56.266Z" },
+]
+
+[[package]]
 name = "mypy-extensions"
 version = "1.2.0"
 source = { registry = "https://pypi.org/simple" }
@@ -621,6 +630,7 @@ source = { editable = "../" }
 dependencies = [
     { name = "cachetools" },
     { name = "filelock" },
+    { name = "mss" },
     { name = "numpy" },
     { name = "onnxruntime", marker = "python_full_version < '3.15' and sys_platform != 'darwin'" },
     { name = "opencv-python-headless" },
@@ -638,6 +648,7 @@ dependencies = [
 requires-dist = [
     { name = "cachetools", specifier = "==8.0.2" },
     { name = "filelock", specifier = "==4.3.1" },
+    { name = "mss", specifier = "==10.2.0" },
     { name = "numpy", specifier = "==2.5.4" },
     { name = "onnxruntime", marker = "python_full_version < '3.15' and sys_platform != 'darwin'", specifier = "==1.32.0" },
     { name = "opencv-python-headless", specifier = "==5.0.0.93" },
