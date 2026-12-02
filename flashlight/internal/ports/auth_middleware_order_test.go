@@ -26,7 +26,7 @@ func unusedRegisterUserVisit(context.Context, string, string, string) (domain.Us
 	return domain.User{}, nil
 }
 
-func unusedGetAndPersistPlayerWithCache(context.Context, string, app.ProviderMode, string) (*domain.PlayerPIT, error) {
+func unusedGetAndPersistPlayerWithCache(context.Context, string) (*domain.PlayerPIT, error) {
 	return nil, nil
 }
 

@@ -14,7 +14,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/Amund211/prism/flashlight/internal/app"
 	"github.com/Amund211/prism/flashlight/internal/domain"
 	"github.com/Amund211/prism/flashlight/internal/domaintest"
 )
@@ -46,7 +45,7 @@ func TestMakeGetPlayerDataHandler(t *testing.T) {
 
 		player := domaintest.NewPlayerBuilder(UUID).WithExperience(1000).BuildPtr(now)
 
-		getPlayerDataHandler, stop := MakeGetPlayerDataHandler(func(ctx context.Context, uuid string, providerMode app.ProviderMode, requesterUserID string) (*domain.PlayerPIT, error) {
+		getPlayerDataHandler, stop := MakeGetPlayerDataHandler(func(ctx context.Context, uuid string) (*domain.PlayerPIT, error) {
 			return player, nil
 		}, stubRegisterUserVisit, logger, sentryMiddleware, bearerAuthMiddleware, emptyBlocklistConfig, false)
 		t.Cleanup(stop)
@@ -66,98 +65,10 @@ func TestMakeGetPlayerDataHandler(t *testing.T) {
 		require.Equal(t, "application/json", resp.Header.Get("Content-Type"))
 	})
 
-	t.Run("requester user id is passed through from the X-User-Id header", func(t *testing.T) {
-		t.Parallel()
-
-		player := domaintest.NewPlayerBuilder(UUID).WithExperience(1000).BuildPtr(now)
-
-		for _, tc := range []struct {
-			name              string
-			headerValue       string
-			expectedRequester string
-		}{
-			{name: "real user id", headerValue: "some-user-id-from-the-client", expectedRequester: "some-user-id-from-the-client"},
-			{name: "missing header", headerValue: "", expectedRequester: ""},
-			// Clients without an id are all registered under the shared
-			// "<missing>" sentinel; it must never identify a requester.
-			{name: "missing sentinel", headerValue: "<missing>", expectedRequester: ""},
-		} {
-			t.Run(tc.name, func(t *testing.T) {
-				t.Parallel()
-
-				var gotRequesterUserID *string
-				getPlayerDataHandler, stop := MakeGetPlayerDataHandler(func(ctx context.Context, uuid string, providerMode app.ProviderMode, requesterUserID string) (*domain.PlayerPIT, error) {
-					gotRequesterUserID = &requesterUserID
-					return player, nil
-				}, stubRegisterUserVisit, logger, sentryMiddleware, bearerAuthMiddleware, emptyBlocklistConfig, false)
-				t.Cleanup(stop)
-
-				w := httptest.NewRecorder()
-				req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, target, nil)
-				if tc.headerValue != "" {
-					req.Header.Set("X-User-Id", tc.headerValue)
-				}
-				getPlayerDataHandler(w, req)
-
-				require.Equal(t, 200, w.Result().StatusCode)
-				require.NotNil(t, gotRequesterUserID)
-				require.Equal(t, tc.expectedRequester, *gotRequesterUserID)
-			})
-		}
-	})
-
-	t.Run("provider mode depends on the auth tier", func(t *testing.T) {
-		t.Parallel()
-
-		player := domaintest.NewPlayerBuilder(UUID).WithExperience(1000).BuildPtr(now)
-
-		for _, tc := range []struct {
-			name         string
-			identityType domain.AuthSessionIdentityType
-			expectedMode app.ProviderMode
-		}{
-			{name: "no bearer", identityType: "", expectedMode: app.ProviderModeWellKnown},
-			{name: "anonymous", identityType: domain.AuthSessionIdentityAnonymous, expectedMode: app.ProviderModeAlways},
-			{name: "microsoft", identityType: domain.AuthSessionIdentityMicrosoft, expectedMode: app.ProviderModeAlways},
-			{name: "unknown tier", identityType: "something-new", expectedMode: app.ProviderModeWellKnown},
-		} {
-			t.Run(tc.name, func(t *testing.T) {
-				t.Parallel()
-
-				bearerAuth := NewBearerAuthMiddleware(func(ctx context.Context, sessionID string) (domain.AuthSession, error) {
-					return domain.AuthSession{
-						ID:           sessionID,
-						IdentityType: tc.identityType,
-						IdentityKey:  "identity-key",
-						ExpiresAt:    now.Add(time.Hour),
-					}, nil
-				}, time.Now, emptyBlocklistConfig)
-
-				var gotMode *app.ProviderMode
-				getPlayerDataHandler, stop := MakeGetPlayerDataHandler(func(ctx context.Context, uuid string, providerMode app.ProviderMode, requesterUserID string) (*domain.PlayerPIT, error) {
-					gotMode = &providerMode
-					return player, nil
-				}, stubRegisterUserVisit, logger, sentryMiddleware, bearerAuth, emptyBlocklistConfig, false)
-				t.Cleanup(stop)
-
-				w := httptest.NewRecorder()
-				req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, target, nil)
-				if tc.identityType != "" {
-					req.Header.Set("Authorization", "Bearer some-session")
-				}
-				getPlayerDataHandler(w, req)
-
-				require.Equal(t, 200, w.Result().StatusCode)
-				require.NotNil(t, gotMode)
-				require.Equal(t, tc.expectedMode, *gotMode)
-			})
-		}
-	})
-
 	t.Run("client error: invalid uuid", func(t *testing.T) {
 		t.Parallel()
 
-		getPlayerDataHandler, stop := MakeGetPlayerDataHandler(func(ctx context.Context, uuid string, providerMode app.ProviderMode, requesterUserID string) (*domain.PlayerPIT, error) {
+		getPlayerDataHandler, stop := MakeGetPlayerDataHandler(func(ctx context.Context, uuid string) (*domain.PlayerPIT, error) {
 			t.Helper()
 			t.Fatal("should not be called")
 			return nil, nil
@@ -178,7 +89,7 @@ func TestMakeGetPlayerDataHandler(t *testing.T) {
 	t.Run("player not found", func(t *testing.T) {
 		t.Parallel()
 
-		getPlayerDataHandler, stop := MakeGetPlayerDataHandler(func(ctx context.Context, uuid string, providerMode app.ProviderMode, requesterUserID string) (*domain.PlayerPIT, error) {
+		getPlayerDataHandler, stop := MakeGetPlayerDataHandler(func(ctx context.Context, uuid string) (*domain.PlayerPIT, error) {
 			return nil, fmt.Errorf("%w: couldn't find him", domain.ErrPlayerNotFound)
 		}, stubRegisterUserVisit, logger, sentryMiddleware, bearerAuthMiddleware, emptyBlocklistConfig, false)
 		t.Cleanup(stop)
@@ -196,7 +107,7 @@ func TestMakeGetPlayerDataHandler(t *testing.T) {
 	t.Run("provider temporarily unavailable", func(t *testing.T) {
 		t.Parallel()
 
-		getPlayerDataHandler, stop := MakeGetPlayerDataHandler(func(ctx context.Context, uuid string, providerMode app.ProviderMode, requesterUserID string) (*domain.PlayerPIT, error) {
+		getPlayerDataHandler, stop := MakeGetPlayerDataHandler(func(ctx context.Context, uuid string) (*domain.PlayerPIT, error) {
 			return nil, fmt.Errorf("error :^(: (%w)", domain.ErrTemporarilyUnavailable)
 		}, stubRegisterUserVisit, logger, sentryMiddleware, bearerAuthMiddleware, emptyBlocklistConfig, false)
 		t.Cleanup(stop)
@@ -216,7 +127,7 @@ func TestMakeGetPlayerDataHandler(t *testing.T) {
 
 		player := domaintest.NewPlayerBuilder(UUID).WithExperience(1000).BuildPtr(now)
 
-		getPlayerDataHandler, stop := MakeGetPlayerDataHandler(func(ctx context.Context, uuid string, providerMode app.ProviderMode, requesterUserID string) (*domain.PlayerPIT, error) {
+		getPlayerDataHandler, stop := MakeGetPlayerDataHandler(func(ctx context.Context, uuid string) (*domain.PlayerPIT, error) {
 			return player, nil
 		}, stubRegisterUserVisit, logger, sentryMiddleware, bearerAuthMiddleware, emptyBlocklistConfig, false)
 		t.Cleanup(stop)
