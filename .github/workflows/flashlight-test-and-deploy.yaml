@@ -17,13 +17,7 @@ defaults:
     working-directory: flashlight
 
 permissions:
-  actions: read
-  checks: read
   contents: read
-  packages: read
-  pull-requests: read
-  statuses: read
-  id-token: write
 
 jobs:
   test:
