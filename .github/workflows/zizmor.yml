@@ -1,0 +1,49 @@
+name: zizmor
+
+permissions: {}
+
+on:
+  pull_request:
+    paths:
+      - ".github/**"
+      - "**/.pre-commit-config.yaml"
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/**"
+      - "**/.pre-commit-config.yaml"
+  # New audits and newly vulnerable actions show up without a change here
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+env:
+  # renovate: datasource=pypi depName=zizmor
+  ZIZMOR_VERSION: "1.33.1"
+
+jobs:
+  zizmor:
+    name: Audit workflows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run zizmor
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          version: ${{ env.ZIZMOR_VERSION }}
+          persona: pedantic
+          # Fail the job and annotate the PR instead of uploading to code scanning
+          advanced-security: false
+          annotations: true
+          # The root .pre-commit-config.yaml has `repos: []`, which zizmor fails to parse
+          inputs: >-
+            .github
+            prism/.pre-commit-config.yaml
+            flashlight/.pre-commit-config.yaml
+            rainbow/.pre-commit-config.yaml
