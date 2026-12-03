@@ -255,10 +255,10 @@ jobs:
       - name: Check that the tab-list reader deps are not bundled (mac)
         if: matrix.OS_NAME == 'mac'
         run: |
-          found="$(find "dist/$SIMPLE_NAME.app" \( -name 'cv2' -o -name 'onnxruntime' -o -name 'numpy' -o -name 'PIL' \) -print)"
+          found="$(find "dist/$SIMPLE_NAME.app" \( -name 'cv2' -o -name 'onnxruntime' -o -name 'numpy' -o -name 'PIL' -o -name 'rk4_all.*' \) -print)"
           if [ -n "$found" ]; then
             echo "$found"
-            echo '::error::tabcap deps are in the macOS bundle'
+            echo '::error::tabcap deps or model are in the macOS bundle'
             exit 1
           fi
 
