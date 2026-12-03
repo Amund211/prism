@@ -8,7 +8,6 @@ recognition work happens on the worker thread.
 
 import logging
 import os
-import queue
 import sys
 import threading
 import time
@@ -19,8 +18,8 @@ from prism.overlay.state import OverlayState
 from prism.overlay.tabcap.capture import Grabber, RawCapture
 from prism.overlay.tabcap.policy import (
     CAPTURE_DELAYS_MS,
+    burst_origin,
     known_names,
-    should_start_burst,
 )
 from prism.overlay.tabcap.screenshot import Team, from_bgra
 
@@ -42,9 +41,12 @@ def _load_read_teams() -> "ReadTeams":  # pragma: nocover
     import cv2
 
     from prism.overlay.tabcap.reader import read_teams
+    from prism.overlay.tabcap.reader.model import session
 
     # cv2 uses all cores by default
     cv2.setNumThreads(1)
+    # Fail here, not on each Tab press, if onnxruntime is missing (Python 3.15)
+    session()
     return read_teams
 
 
@@ -65,32 +67,31 @@ class TabcapWorker:  # pragma: nocover
     def __init__(self, get_state: Callable[[], OverlayState]) -> None:
         self.get_state = get_state
 
-        self._presses: queue.Queue[float] = queue.Queue(maxsize=1)
-        self._released = threading.Event()
-        self._busy = False
-        self._last_burst_start: float | None = None
+        self._cond = threading.Condition()
+        # Guarded by _cond. A hold is identified by its press number.
+        self._held = False
+        self._press_count = 0
+        self._pending: tuple[int, float] | None = None
+        # Worker thread only
+        self._last_capture: float | None = None
 
     def start(self) -> None:
         threading.Thread(target=self._run, name="TabcapWorker", daemon=True).start()
 
     # pynput thread
     def on_tab_press(self) -> None:
-        now = time.monotonic()
-        self._released.clear()
-        if not should_start_burst(
-            now=now, last_burst_start=self._last_burst_start, busy=self._busy
-        ):
-            return
-        self._busy = True
-        self._last_burst_start = now
-        try:
-            self._presses.put_nowait(now)
-        except queue.Full:
-            self._busy = False
+        with self._cond:
+            self._held = True
+            self._press_count += 1
+            # Replaces a press that the worker has not started yet
+            self._pending = (self._press_count, time.monotonic())
+            self._cond.notify()
 
     # pynput thread
     def on_tab_release(self) -> None:
-        self._released.set()
+        with self._cond:
+            self._held = False
+            self._cond.notify()
 
     def _run(self) -> None:
         try:
@@ -100,25 +101,48 @@ class TabcapWorker:  # pragma: nocover
             logger.exception("Tabcap: failed to start")
             return
 
+        if sys.platform == "win32" and not grabber.thread_dpi_aware:
+            # With display scaling, captures would be cropped or scaled
+            logger.warning("Tabcap: disabled, thread is not DPI aware")
+            grabber.close()
+            return
+
         while True:
-            pressed_at = self._presses.get()
+            with self._cond:
+                self._cond.wait_for(lambda: self._pending is not None)
+                assert self._pending is not None
+                press_id, pressed_at = self._pending
+                self._pending = None
             try:
-                self._burst(grabber, read_teams, pressed_at)
+                self._burst(grabber, read_teams, press_id, pressed_at)
             except Exception:
                 logger.exception("Tabcap: burst failed")
-            finally:
-                self._busy = False
+
+    def _wait_until(self, at: float, press_id: int) -> bool:
+        """Wait until `at`. Return False if the hold `press_id` ends first."""
+        with self._cond:
+            while self._held and self._press_count == press_id:
+                remaining = at - time.monotonic()
+                if remaining <= 0:
+                    return True
+                self._cond.wait(remaining)
+            return False
 
     def _burst(
-        self, grabber: Grabber, read_teams: "ReadTeams", pressed_at: float
+        self,
+        grabber: Grabber,
+        read_teams: "ReadTeams",
+        press_id: int,
+        pressed_at: float,
     ) -> None:
         known = known_names(self.get_state())
+        origin = burst_origin(pressed_at=pressed_at, last_capture=self._last_capture)
 
         for delay_ms in CAPTURE_DELAYS_MS:
-            remaining = pressed_at + delay_ms / 1000 - time.monotonic()
-            if self._released.wait(max(remaining, 0)):
+            if not self._wait_until(origin + delay_ms / 1000, press_id):
                 return
 
+            self._last_capture = time.monotonic()
             if _read(read_teams, grabber.grab_all(), known):
                 return
 
@@ -127,8 +151,7 @@ def _read(
     read_teams: "ReadTeams", capture: RawCapture, known: list[str]
 ) -> dict[str, Team]:  # pragma: nocover
     start = time.monotonic()
-    bbox = capture.monitors[0]
-    teams = read_teams(from_bgra(capture.bgra, bbox.width, bbox.height), known)
+    teams = read_teams(from_bgra(capture.bgra, capture.width, capture.height), known)
     logger.info(
         f"Tabcap: {len(teams)} teams of {len(known)} known, "
         f"read {(time.monotonic() - start) * 1000:.0f} ms"

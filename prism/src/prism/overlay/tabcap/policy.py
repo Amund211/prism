@@ -5,8 +5,8 @@ from prism.overlay.state import OverlayState
 # Delays after the Tab press. The game draws the list from ~30 ms. The retry
 # runs only if the first read finds no team. Stops when Tab is released.
 CAPTURE_DELAYS_MS = (150, 300)
-# At most one burst per this many seconds
-MIN_BURST_INTERVAL_SECONDS = 0.3
+# Min time from the last capture to the first capture of a new burst
+MIN_CAPTURE_INTERVAL_SECONDS = 0.3
 
 
 def known_names(state: OverlayState) -> list[str]:
@@ -17,12 +17,12 @@ def known_names(state: OverlayState) -> list[str]:
     return sorted(names)
 
 
-def should_start_burst(
-    *, now: float, last_burst_start: float | None, busy: bool
-) -> bool:
-    """Return True if a Tab press at `now` should start a new burst"""
-    if busy:
-        return False
-    if last_burst_start is None:
-        return True
-    return now - last_burst_start >= MIN_BURST_INTERVAL_SECONDS
+def burst_origin(*, pressed_at: float, last_capture: float | None) -> float:
+    """
+    Time that CAPTURE_DELAYS_MS count from: the press, or later so that the
+    first capture comes MIN_CAPTURE_INTERVAL_SECONDS after the last capture.
+    """
+    if last_capture is None:
+        return pressed_at
+    first_delay = CAPTURE_DELAYS_MS[0] / 1000
+    return max(pressed_at, last_capture + MIN_CAPTURE_INTERVAL_SECONDS - first_delay)
