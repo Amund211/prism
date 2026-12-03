@@ -2,7 +2,7 @@
 name = "tabcap-train"
 version = "0"
 requires-python = ">=3.14"
-# numpy, scipy, opencv and pillow come pinned with prism (the front step)
+# numpy, opencv and pillow come pinned with prism (the front step)
 dependencies = ["prism"]
 
 [dependency-groups]
