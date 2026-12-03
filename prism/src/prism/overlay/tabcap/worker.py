@@ -64,8 +64,14 @@ def capture_supported() -> bool:  # pragma: nocover
 
 
 class TabcapWorker:  # pragma: nocover
-    def __init__(self, get_state: Callable[[], OverlayState]) -> None:
+    def __init__(
+        self,
+        get_state: Callable[[], OverlayState],
+        on_teams: Callable[[OverlayState, dict[str, Team]], None],
+    ) -> None:
         self.get_state = get_state
+        # Called on the worker thread with the state at Tab press
+        self.on_teams = on_teams
 
         self._cond = threading.Condition()
         # Guarded by _cond. A hold is identified by its press number.
@@ -135,7 +141,8 @@ class TabcapWorker:  # pragma: nocover
         press_id: int,
         pressed_at: float,
     ) -> None:
-        known = known_names(self.get_state())
+        state = self.get_state()
+        known = known_names(state)
         origin = burst_origin(pressed_at=pressed_at, last_capture=self._last_capture)
 
         for delay_ms in CAPTURE_DELAYS_MS:
@@ -143,7 +150,9 @@ class TabcapWorker:  # pragma: nocover
                 return
 
             self._last_capture = time.monotonic()
-            if _read(read_teams, grabber.grab_all(), known):
+            teams = _read(read_teams, grabber.grab_all(), known)
+            if teams:
+                self.on_teams(state, teams)
                 return
 
 
