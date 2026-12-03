@@ -64,6 +64,7 @@ def make_settings_dict(
     autohide_timeout: int | None = None,
     show_on_tab: bool | None = None,
     show_on_tab_keybind: KeyDict | None = None,
+    tabcap_store_captures: bool | None = None,
     autowho: bool | None = None,
     autowho_delay: float | None = None,
     chat_hotkey: KeyDict | None = None,
@@ -110,6 +111,7 @@ def make_settings_dict(
             show_on_tab_keybind,
             default=SpecialKeyDict(name="tab", vk=None, key_type="special"),
         ),
+        "tabcap_store_captures": value_or_default(tabcap_store_captures, default=True),
         "autowho": value_or_default(autowho, default=True),
         "autowho_delay": value_or_default(autowho_delay, default=2.0),
         # mypy thinks this is {"name": str}, when it really is just KeyDict
@@ -158,6 +160,7 @@ settings_to_dict_cases: tuple[tuple[Settings, SettingsDict], ...] = (
             autohide_timeout=8,
             show_on_tab=True,
             show_on_tab_keybind=AlphanumericKey(name="a", char="a"),
+            tabcap_store_captures=True,
             autowho=True,
             autowho_delay=2.1,
             chat_hotkey=AlphanumericKey(name="u", char="u"),
@@ -193,6 +196,7 @@ settings_to_dict_cases: tuple[tuple[Settings, SettingsDict], ...] = (
             "show_on_tab_keybind": AlphanumericKeyDict(
                 name="a", char="a", key_type="alphanumeric"
             ),
+            "tabcap_store_captures": True,
             "autowho": True,
             "autowho_delay": 2.1,
             "chat_hotkey": AlphanumericKeyDict(
@@ -229,6 +233,7 @@ settings_to_dict_cases: tuple[tuple[Settings, SettingsDict], ...] = (
             autohide_timeout=19,
             show_on_tab=False,
             show_on_tab_keybind=SpecialKey(name="tab", vk=None),
+            tabcap_store_captures=False,
             autowho=False,
             autowho_delay=0.1,
             chat_hotkey=AlphanumericKey(name="x", char="x"),
@@ -264,6 +269,7 @@ settings_to_dict_cases: tuple[tuple[Settings, SettingsDict], ...] = (
             "show_on_tab_keybind": SpecialKeyDict(
                 name="tab", vk=None, key_type="special"
             ),
+            "tabcap_store_captures": False,
             "autowho": False,
             "autowho_delay": 0.1,
             "chat_hotkey": AlphanumericKeyDict(
@@ -504,6 +510,7 @@ fill_settings_test_cases: tuple[
             "show_on_tab_keybind": SpecialKeyDict(
                 name="somekey", vk=123456, key_type="special"
             ),
+            "tabcap_store_captures": False,
             "autowho": True,
             "autowho_delay": 1,
             "chat_hotkey": SpecialKeyDict(
@@ -541,6 +548,7 @@ fill_settings_test_cases: tuple[
             show_on_tab_keybind=SpecialKeyDict(
                 name="somekey", vk=123456, key_type="special"
             ),
+            tabcap_store_captures=False,
             autowho=True,
             autowho_delay=1,
             chat_hotkey=SpecialKeyDict(name="somekey", vk=1234567, key_type="special"),
@@ -617,6 +625,12 @@ fill_settings_test_cases: tuple[
             # Alpha hundredths out of range
             "alpha_hundredths": 5,
         },
+        make_settings_dict(),
+        True,
+    ),
+    (
+        # Invalid type: the default
+        {"tabcap_store_captures": "yes"},
         make_settings_dict(),
         True,
     ),

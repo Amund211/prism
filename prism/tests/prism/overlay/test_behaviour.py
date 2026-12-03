@@ -475,6 +475,7 @@ def test_update_settings_everything_changed() -> None:
         show_on_tab_keybind=AlphanumericKeyDict(
             name="a", char="a", key_type="alphanumeric"
         ),
+        tabcap_store_captures=False,
         autowho=False,
         autowho_delay=4.5,
         chat_hotkey=AlphanumericKeyDict(name="u", char="u", key_type="alphanumeric"),

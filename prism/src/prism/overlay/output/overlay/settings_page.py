@@ -47,6 +47,7 @@ from prism.overlay.output.overlay.gui_components import (
 from prism.overlay.output.overlay.stats_table_preview import StatsTablePreview
 from prism.overlay.output.overlay.utils import open_url
 from prism.overlay.settings import NickValue, Settings, SettingsDict
+from prism.overlay.tabcap.worker import capture_supported
 from prism.overlay.thread_count import recommend_stats_thread_count
 from prism.player import KnownPlayer, Player
 from prism.utils import is_uuid
@@ -438,6 +439,7 @@ class GeneralSettings:
     check_for_updates: bool
     include_patch_updates: bool
     use_included_certs: bool
+    tabcap_store_captures: bool
 
 
 class GeneralSettingSection:  # pragma: nocover
@@ -581,6 +583,27 @@ class GeneralSettingSection:  # pragma: nocover
             self.use_included_certs_toggle.button,
         )
 
+        tabcap_store_captures_label = tk.Label(
+            self.frame,
+            text="Store tab screenshots:\n*Local only, max 2 GB*",
+            font=("Consolas", 10),
+            foreground="white",
+            background="black",
+        )
+        tabcap_store_captures_label.grid(row=8, column=0, sticky=tk.E)
+        self.tabcap_store_captures_toggle = ToggleButton(self.frame)
+        self.tabcap_store_captures_toggle.button.grid(row=8, column=1)
+        parent.make_widgets_scrollable(
+            tabcap_store_captures_label,
+            self.tabcap_store_captures_toggle.button,
+        )
+
+        # No captures on macOS, Wayland, or with no display
+        if not capture_supported():
+            self.tabcap_store_captures_toggle.button.config(
+                state=tk.DISABLED, cursor="arrow"
+            )
+
         if sys.platform == "darwin":
             self.show_on_tab_toggle.button.config(state=tk.DISABLED, cursor="arrow")
             self.show_on_tab_keybind_selector.button.config(
@@ -594,7 +617,7 @@ class GeneralSettingSection:  # pragma: nocover
                 foreground="red",
                 background="black",
             )
-            show_on_tab_disabled_label.grid(row=8, column=0, columnspan=2)
+            show_on_tab_disabled_label.grid(row=9, column=0, columnspan=2)
             parent.make_widgets_scrollable(show_on_tab_disabled_label)
 
     def set(self, settings: GeneralSettings) -> None:
@@ -607,6 +630,7 @@ class GeneralSettingSection:  # pragma: nocover
         self.check_for_updates_toggle.set(settings.check_for_updates)
         self.include_patch_updates_toggle.set(settings.include_patch_updates)
         self.use_included_certs_toggle.set(settings.use_included_certs)
+        self.tabcap_store_captures_toggle.set(settings.tabcap_store_captures)
 
     def get(self) -> GeneralSettings:
         """Get the state of this section"""
@@ -619,6 +643,7 @@ class GeneralSettingSection:  # pragma: nocover
             check_for_updates=self.check_for_updates_toggle.enabled,
             include_patch_updates=self.include_patch_updates_toggle.enabled,
             use_included_certs=self.use_included_certs_toggle.enabled,
+            tabcap_store_captures=self.tabcap_store_captures_toggle.enabled,
         )
 
 
@@ -1736,6 +1761,7 @@ class SettingsPage:  # pragma: nocover
                     check_for_updates=settings.check_for_updates,
                     include_patch_updates=settings.include_patch_updates,
                     use_included_certs=settings.use_included_certs,
+                    tabcap_store_captures=settings.tabcap_store_captures,
                 )
             )
             self.autowho_section.set(
@@ -1833,6 +1859,7 @@ class SettingsPage:  # pragma: nocover
             autohide_timeout=display_settings.autohide_timeout,
             show_on_tab=general_settings.show_on_tab,
             show_on_tab_keybind=general_settings.show_on_tab_keybind.to_dict(),
+            tabcap_store_captures=general_settings.tabcap_store_captures,
             autowho=autowho_settings.autowho,
             autowho_delay=autowho_settings.autowho_delay,
             chat_hotkey=autowho_settings.chat_hotkey.to_dict(),
