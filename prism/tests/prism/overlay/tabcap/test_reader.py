@@ -19,6 +19,7 @@ from prism.overlay.tabcap.reader.decode import (
     decode,
     posterior,
 )
+from prism.overlay.tabcap.reader.front.ping import head_x
 from prism.overlay.tabcap.reader.policy import (
     RowRead,
     candidates,
@@ -331,3 +332,9 @@ def test_read_teams_gate(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_read_tab_real_front() -> None:
     # A black image has no tab list
     assert read.read_tab(np.zeros((120, 200, 3), np.uint8)) == []
+
+
+@pytest.mark.parametrize("px0", (0, 1))
+def test_head_x_at_left_edge(px0: int) -> None:
+    # A false ping match at the left edge has no room for heads
+    assert head_x(np.zeros((40, 200, 3), np.uint8), [0], 2, px0) is None

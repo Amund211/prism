@@ -96,8 +96,10 @@ def tabcap_dir(request: pytest.FixtureRequest) -> Iterator[Path]:
     if request.config.getoption("tabcap_update") and selection == "train":
         # Rewrite all of it: names that left the train split go away
         new = {n: _results[n][1] for n in TRAIN if n in _results}
-        if len(new) == len(TRAIN):
-            EXPECTED.write_text(json.dumps(new, indent=1, ensure_ascii=False) + "\n")
+        missing = [n for n in TRAIN if n not in new]
+        if missing:
+            pytest.fail(f"{EXPECTED.name} not updated, no result for: {missing}")
+        EXPECTED.write_text(json.dumps(new, indent=1, ensure_ascii=False) + "\n")
 
 
 def _run(name: str, directory: Path) -> tuple[dict[str, Any], Outcome, Outcome]:

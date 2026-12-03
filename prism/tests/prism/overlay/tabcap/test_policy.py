@@ -3,8 +3,8 @@ import pytest
 from prism.overlay.state import OverlayState
 from prism.overlay.tabcap.policy import (
     CAPTURE_DELAYS_MS,
+    burst_origin,
     known_names,
-    should_start_burst,
 )
 
 
@@ -25,19 +25,22 @@ def test_known_names() -> None:
 
 
 @pytest.mark.parametrize(
-    "now, last_burst_start, busy, result",
+    "pressed_at, last_capture, result",
     (
-        (10.0, None, False, True),
-        (10.0, None, True, False),
-        (10.0, 9.8, False, False),
-        (10.0, 9.5, False, True),
-        (10.0, 7.0, True, False),
+        # No capture yet: count from the press
+        (10.0, None, 10.0),
+        # Last capture long ago: count from the press
+        (10.0, 5.0, 10.0),
+        # First capture at 10.15 is exactly 0.3 s after the last one
+        (10.0, 9.85, 10.0),
+        # Tap at 9.85 took a capture at 10.0, press again at 10.05:
+        # first capture at 10.3 instead of 10.2
+        (10.05, 10.0, 10.15),
     ),
 )
-def test_should_start_burst(
-    now: float, last_burst_start: float | None, busy: bool, result: bool
+def test_burst_origin(
+    pressed_at: float, last_capture: float | None, result: float
 ) -> None:
-    assert (
-        should_start_burst(now=now, last_burst_start=last_burst_start, busy=busy)
-        is result
-    )
+    assert burst_origin(
+        pressed_at=pressed_at, last_capture=last_capture
+    ) == pytest.approx(result)

@@ -81,7 +81,7 @@ class StatsOverlay:  # pragma: nocover
         self.toolbar.frame.pack(side=tk.TOP, expand=True, fill=tk.X, padx=3, pady=3)
 
         # Set up the tab listener
-        self.tab_pressed = False
+        self.tab_held = False
         self.listener: "pynput.keyboard.Listener | None" = None
         if self.controller.settings.show_on_tab or self.tabcap is not None:
             self.setup_tab_listener()
@@ -141,24 +141,24 @@ class StatsOverlay:  # pragma: nocover
         PynputKeyType = pynput.keyboard.Key | pynput.keyboard.KeyCode | None
 
         def on_press(pynput_key: PynputKeyType) -> None:
-            if self.tab_pressed:
+            if self.tab_held:
                 return
 
             key = normalize(pynput_key)
             if key == tab_hotkey:
-                self.tab_pressed = True
+                self.tab_held = True
                 if self.tabcap is not None:
                     self.tabcap.on_tab_press()
                 if self.controller.settings.show_on_tab:
                     self.window.show()
 
         def on_release(pynput_key: PynputKeyType) -> None:
-            if not self.tab_pressed:
+            if not self.tab_held:
                 return
 
             key = normalize(pynput_key)
             if key == tab_hotkey:
-                self.tab_pressed = False
+                self.tab_held = False
                 if self.tabcap is not None:
                     self.tabcap.on_tab_release()
                 if not self.controller.settings.show_on_tab:
@@ -171,7 +171,7 @@ class StatsOverlay:  # pragma: nocover
                     # Pressing tab cancelled the scheduled hide
                     self.window.schedule_hide_at(self.visibility.deadline)
 
-        self.tab_pressed = False
+        self.tab_held = False
 
         self.listener = pynput.keyboard.Listener(
             on_press=on_press, on_release=on_release
@@ -185,7 +185,16 @@ class StatsOverlay:  # pragma: nocover
         self.listener.stop()
         self.listener = None
 
-        self.tab_pressed = False
+        self.tab_held = False
+        # The release of a held key is lost with the listener
+        if self.tabcap is not None:
+            self.tabcap.on_tab_release()
+
+    @property
+    def show_on_tab_active(self) -> bool:
+        """Tab is held for show on tab, so a scheduled hide must wait"""
+        # tab_held is also set for tabcap, which must not stop the hide
+        return self.tab_held and self.controller.settings.show_on_tab
 
     def switch_page(self, new_page: Page) -> None:
         """Switch to the given page"""
@@ -235,7 +244,7 @@ class StatsOverlay:  # pragma: nocover
                 # Only hide when we are on the main page
                 if self.current_page == "main":
                     self.visibility = visibility
-                    if not self.tab_pressed:
+                    if not self.show_on_tab_active:
                         # Only schedule hide if the user is not holding tab
                         self.window.schedule_hide(
                             timeout_ms=self.controller.settings.autohide_timeout * 1000
@@ -245,7 +254,7 @@ class StatsOverlay:  # pragma: nocover
                 if self.current_page == "main":
                     self.visibility = visibility
                     self.window.show()
-                    if not self.tab_pressed:
+                    if not self.show_on_tab_active:
                         self.window.schedule_hide_at(visibility.deadline)
             else:
                 assert_never(visibility)

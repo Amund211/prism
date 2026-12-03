@@ -26,6 +26,9 @@ class RawCapture:
     """Raw BGRA pixels of all monitors (monitors[0] is the bounding box)"""
 
     bgra: bytes
+    # Size of the image, which can differ from monitors[0]
+    width: int
+    height: int
     monitors: tuple[Monitor, ...]
 
 
@@ -75,7 +78,9 @@ class Grabber:  # pragma: nocover
             for m in self._sct.monitors
         )
         shot = self._sct.grab(self._sct.monitors[0])
-        return RawCapture(bgra=shot.bgra, monitors=monitors)
+        return RawCapture(
+            bgra=shot.bgra, width=shot.width, height=shot.height, monitors=monitors
+        )
 
     def close(self) -> None:
         self._sct.close()

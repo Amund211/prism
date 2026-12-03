@@ -144,6 +144,9 @@ def head_x(rgb: Array, tops: list[int], k: int, px0: int) -> int | None:
     all 8k pixel rows of a row (glyphs leave GUI row 0 empty), so its left
     and right edges are full-height vertical edges in most rows."""
     lo = max(1, px0 - 250 * k)
+    if px0 <= lo:
+        # A false ping match at the left screen edge: no room for heads
+        return None
     hits = np.zeros(px0 - lo, np.float32)
     for y in tops:
         blk = rgb[y : y + 8 * k, lo - 1 : px0].astype(np.int16)
@@ -181,7 +184,8 @@ def find_ping(rgb: Array, ks: range | None = None) -> Grid | None:
         # before x1
         k, (px0, px1) = best.k, best.cols[0]
         hx = head_x(rgb, best.tops, k, px0)
-        best.cols = [(hx if hx is not None else px0 - 150 * k, px1 + k)]
+        # Not negative: a negative slice start counts from the right edge
+        best.cols = [(hx if hx is not None else max(0, px0 - 150 * k), px1 + k)]
         best.weak = hx is None
     return best
 
