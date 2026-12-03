@@ -28,7 +28,7 @@ def test_app_does_not_import_capture_deps() -> None:
         "import sys\n"
         "import prism.overlay.__main__\n"
         "import prism.overlay.output.overlay.run_overlay\n"
-        "deps = ('PIL', 'mss', 'numpy', 'scipy')\n"
+        "deps = ('PIL', 'mss', 'numpy', 'cv2')\n"
         "print(sorted(m for m in deps if m in sys.modules))\n"
     )
     result = subprocess.run(
