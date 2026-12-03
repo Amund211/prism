@@ -180,7 +180,7 @@ jobs:
             # Pass --windowed to build a .app bundle
             # Use --onedir instead of --onefile to avoid repeated security scans on startup
             # Exclude tabcap deps: no universal2 wheels, and tabcap is off on macOS
-            PYINSTALLER_ARGS: --target-architecture universal2 --windowed --onedir --exclude-module PIL --exclude-module numpy --exclude-module scipy --exclude-module cv2 --exclude-module onnxruntime
+            PYINSTALLER_ARGS: --target-architecture universal2 --windowed --onedir --exclude-module PIL --exclude-module numpy --exclude-module cv2 --exclude-module onnxruntime
     env:
       OS_NAME: ${{ matrix.OS_NAME }}
       RESULT_EXTENSION: ${{ matrix.RESULT_EXTENSION }}
@@ -255,7 +255,7 @@ jobs:
       - name: Check that the tab-list reader deps are not bundled (mac)
         if: matrix.OS_NAME == 'mac'
         run: |
-          found="$(find "dist/$SIMPLE_NAME.app" \( -name 'cv2' -o -name 'onnxruntime' -o -name 'numpy' -o -name 'scipy' -o -name 'PIL' \) -print)"
+          found="$(find "dist/$SIMPLE_NAME.app" \( -name 'cv2' -o -name 'onnxruntime' -o -name 'numpy' -o -name 'PIL' \) -print)"
           if [ -n "$found" ]; then
             echo "$found"
             echo '::error::tabcap deps are in the macOS bundle'

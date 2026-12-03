@@ -37,7 +37,7 @@ def _load_read_teams() -> "ReadTeams":  # pragma: nocover
     # Use one BLAS thread, so recognition does not take every core from the game
     for var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
         os.environ.setdefault(var, "1")
-    # Lazy: cv2, onnxruntime, numpy, scipy and PIL are not in the macOS build
+    # Lazy: cv2, onnxruntime, numpy and PIL are not in the macOS build
     import cv2
 
     from prism.overlay.tabcap.reader import read_teams
