@@ -80,6 +80,7 @@ def make_settings_dict(
     discord_show_session_stats: bool | None = None,
     discord_show_party: bool | None = None,
     hide_dead_players: bool | None = None,
+    hide_from_screen_capture: bool | None = None,
     disable_overrideredirect: bool | None = None,
     hide_with_alpha: bool | None = None,
     alpha_hundredths: int | None = None,
@@ -138,6 +139,9 @@ def make_settings_dict(
         ),
         "discord_show_party": value_or_default(discord_show_party, default=False),
         "hide_dead_players": value_or_default(hide_dead_players, default=True),
+        "hide_from_screen_capture": value_or_default(
+            hide_from_screen_capture, default=True
+        ),
         "disable_overrideredirect": value_or_default(
             disable_overrideredirect, default=False
         ),
@@ -182,6 +186,7 @@ settings_to_dict_cases: tuple[tuple[Settings, SettingsDict], ...] = (
             discord_show_session_stats=True,
             discord_show_party=False,
             hide_dead_players=True,
+            hide_from_screen_capture=True,
             disable_overrideredirect=True,
             hide_with_alpha=True,
             alpha_hundredths=80,
@@ -223,6 +228,7 @@ settings_to_dict_cases: tuple[tuple[Settings, SettingsDict], ...] = (
             "discord_show_session_stats": True,
             "discord_show_party": False,
             "hide_dead_players": True,
+            "hide_from_screen_capture": True,
             "disable_overrideredirect": True,
             "hide_with_alpha": True,
             "alpha_hundredths": 80,
@@ -261,6 +267,7 @@ settings_to_dict_cases: tuple[tuple[Settings, SettingsDict], ...] = (
             discord_show_session_stats=False,
             discord_show_party=True,
             hide_dead_players=False,
+            hide_from_screen_capture=False,
             disable_overrideredirect=False,
             hide_with_alpha=False,
             alpha_hundredths=30,
@@ -302,6 +309,7 @@ settings_to_dict_cases: tuple[tuple[Settings, SettingsDict], ...] = (
             "discord_show_session_stats": False,
             "discord_show_party": True,
             "hide_dead_players": False,
+            "hide_from_screen_capture": False,
             "disable_overrideredirect": False,
             "hide_with_alpha": False,
             "alpha_hundredths": 30,
@@ -548,6 +556,7 @@ fill_settings_test_cases: tuple[
             "discord_show_session_stats": False,
             "discord_show_party": True,
             "hide_dead_players": False,
+            "hide_from_screen_capture": False,
             "disable_overrideredirect": True,
             "hide_with_alpha": True,
             "alpha_hundredths": 40,
@@ -585,6 +594,7 @@ fill_settings_test_cases: tuple[
             discord_show_session_stats=False,
             discord_show_party=True,
             hide_dead_players=False,
+            hide_from_screen_capture=False,
             disable_overrideredirect=True,
             hide_with_alpha=True,
             alpha_hundredths=40,
@@ -673,6 +683,12 @@ fill_settings_test_cases: tuple[
     (
         # Invalid type: the default
         {"tabcap_group_by_teams": "yes"},
+        make_settings_dict(),
+        True,
+    ),
+    (
+        # Invalid type: the default
+        {"hide_from_screen_capture": "yes"},
         make_settings_dict(),
         True,
     ),

@@ -491,6 +491,7 @@ def test_update_settings_everything_changed() -> None:
         discord_show_session_stats=False,
         discord_show_party=True,
         hide_dead_players=False,
+        hide_from_screen_capture=False,
         disable_overrideredirect=True,
         hide_with_alpha=True,
         alpha_hundredths=20,
