@@ -35,8 +35,10 @@ from prism.overlay.events import (
 )
 from prism.overlay.process_event import (
     fast_forward_state,
+    parse_loglines,
     process_event,
-    process_loglines,
+    process_events,
+    queue_loglines,
 )
 from prism.overlay.server import Server
 from tests.prism.overlay.utils import (
@@ -45,6 +47,7 @@ from tests.prism.overlay.utils import (
     create_controller,
     create_dirty_state,
     create_state,
+    get_queue_contents,
     make_settings,
 )
 
@@ -1962,10 +1965,40 @@ def test_fast_forward_state(
         ),
     ),
 )
-def test_process_loglines(
+def test_process_events(
     loglines: tuple[str], resulting_controller: OverlayController
 ) -> None:
     controller = create_controller()
 
-    process_loglines(loglines, controller)
+    process_events(parse_loglines(loglines), controller)
     assert_controllers_equal(controller, resulting_controller)
+
+
+def test_parse_loglines() -> None:
+    assert tuple(
+        parse_loglines(
+            (
+                f"{CHAT}You have 1 unclaimed leveling reward!",
+                f"{CHAT}ONLINE: Player1, Player2",
+            )
+        )
+    ) == (LobbyListEvent(usernames=["Player1", "Player2"]),)
+
+
+def test_queue_loglines() -> None:
+    controller = create_controller()
+
+    queue_loglines(
+        (
+            f"{CHAT}You have 1 unclaimed leveling reward!",
+            f"{CHAT}ONLINE: Player1, Player2",
+        ),
+        controller,
+    )
+
+    assert get_queue_contents(controller.state_events) == (
+        LobbyListEvent(usernames=["Player1", "Player2"]),
+    )
+    # Only the state thread changes the state
+    assert controller.state == create_state()
+    assert not controller.redraw_event.is_set()

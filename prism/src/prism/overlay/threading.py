@@ -1,16 +1,18 @@
 import logging
+import queue
 import sys
 import threading
 import time
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 
 from prism.flashlight.auth.manager import AuthManager
 from prism.flashlight.notices import IncludeVersionUpdates, get_flashlight_notices
 from prism.overlay.behaviour import get_and_cache_player
 from prism.overlay.controller import OverlayController
 from prism.overlay.current_player import CurrentPlayerThread
+from prism.overlay.events import Event
 from prism.overlay.keybinds import AlphanumericKey
-from prism.overlay.process_event import process_loglines
+from prism.overlay.process_event import process_events, queue_loglines
 from prism.overlay.rich_presence import RPCThread
 
 logger = logging.getLogger(__name__)
@@ -22,8 +24,8 @@ NOTICE_FETCH_ATTEMPTS = 3
 NOTICE_RETRY_DELAY_SECONDS = 30.0
 
 
-class UpdateStateThread(threading.Thread):  # pragma: nocover
-    """Thread that reads from the logfile and updates the state"""
+class ReadLogfileThread(threading.Thread):  # pragma: nocover
+    """Thread that reads from the logfile and queues the events"""
 
     def __init__(self, controller: OverlayController, loglines: Iterable[str]) -> None:
         super().__init__(daemon=True)  # Don't block the process from exiting
@@ -31,15 +33,37 @@ class UpdateStateThread(threading.Thread):  # pragma: nocover
         self.loglines = loglines
 
     def run(self) -> None:
-        """Read self.loglines and update self.controller"""
+        """Read self.loglines and put the events on the state queue"""
         try:
-            process_loglines(self.loglines, self.controller)
+            queue_loglines(self.loglines, self.controller)
+        except Exception:
+            logger.exception("Exception caught in logfile thread. Exiting the overlay.")
+            # Without state updates the overlay will stop working -> force quit
+            sys.exit(1)
+
+
+class UpdateStateThread(threading.Thread):  # pragma: nocover
+    """Thread that takes events from the queue and updates the state"""
+
+    def __init__(self, controller: OverlayController) -> None:
+        super().__init__(daemon=True)  # Don't block the process from exiting
+        self.controller = controller
+
+    def run(self) -> None:
+        """Process the queued events forever"""
+        try:
+            process_events(_forever(self.controller.state_events), self.controller)
         except Exception:
             logger.exception(
                 "Exception caught in state update thread. Exiting the overlay."
             )
             # Without state updates the overlay will stop working -> force quit
             sys.exit(1)
+
+
+def _forever(q: "queue.Queue[Event]") -> Iterator[Event]:  # pragma: nocover
+    while True:
+        yield q.get()
 
 
 class GetStatsThread(threading.Thread):  # pragma: nocover
@@ -190,8 +214,9 @@ def start_threads(
 ) -> None:  # pragma: nocover
     """Spawn threads that perform the state updates and stats downloading"""
 
-    # Spawn thread for updating state
-    UpdateStateThread(controller=controller, loglines=loglines).start()
+    # Spawn threads for reading the logfile and updating state
+    UpdateStateThread(controller=controller).start()
+    ReadLogfileThread(controller=controller, loglines=loglines).start()
 
     # Spawn threads for downloading stats
     for i in range(controller.settings.stats_thread_count):
