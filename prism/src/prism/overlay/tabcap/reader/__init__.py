@@ -5,6 +5,11 @@ known names by snap, other names when the model is sure).
 Needs numpy, opencv and onnxruntime: import this package lazily.
 """
 
-from prism.overlay.tabcap.reader.read import read_tab, read_teams
+from prism.overlay.tabcap.reader.read import (
+    ReadResult,
+    read_tab,
+    read_teams,
+    read_teams_timed,
+)
 
-__all__ = ["read_tab", "read_teams"]
+__all__ = ["ReadResult", "read_tab", "read_teams", "read_teams_timed"]

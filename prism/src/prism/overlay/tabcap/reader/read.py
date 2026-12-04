@@ -5,7 +5,9 @@ read_teams: U6 union: snap the rows to the known names, then add the read of
 each row that did not snap when the model is sure of it.
 """
 
+import time
 from collections.abc import Iterable
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -22,30 +24,93 @@ from prism.overlay.tabcap.screenshot import Screenshot, Team
 TAU = 0.7
 
 
-def _rows(rgb: Array) -> tuple[list[RowRead], list[Array]]:
+@dataclass(frozen=True, slots=True)
+class _Rows:
+    finder: str
+    tab_found: bool
+    rows: list[RowRead]
+    logits: list[Array]
+    front_ms: float
+    regions_ms: float  # name regions of the rows
+    model_ms: float  # row crops + model runs
+    decode_ms: float
+
+
+def _ms(start: float) -> float:
+    return (time.perf_counter() - start) * 1000
+
+
+def _rows(rgb: Array) -> _Rows:
     """Row reads and their model logits"""
-    _, tab, prows = front(rgb)
+    start = time.perf_counter()
+    finder, tab, prows = front(rgb)
+    front_ms = _ms(start)
     if tab is None:
-        return [], []
+        return _Rows(finder, False, [], [], front_ms, 0.0, 0.0, 0.0)
     k = tab.k
+    start = time.perf_counter()
+    regions = regions_of(rgb, prows, k)
+    regions_ms = _ms(start)
     rows, logits = [], []
-    for r in regions_of(rgb, prows, k):
+    model_ms = decode_ms = 0.0
+    for r in regions:
         row = r.prow.row
+        start = time.perf_counter()
         lg = model.logits(norm_crop(rgb, row.y, row.x0, row.x1, k))
+        model_ms += _ms(start)
+        start = time.perf_counter()
         rows.append(RowRead(decode(lg), row.col, row.y))
+        decode_ms += _ms(start)
         logits.append(lg)
-    return rows, logits
+    return _Rows(finder, True, rows, logits, front_ms, regions_ms, model_ms, decode_ms)
 
 
 def read_tab(rgb: Array) -> list[tuple[str, Team | None]]:
     """(name, team | None) per player in the tab list; no known names"""
-    return policy_b4(_rows(rgb)[0])
+    return policy_b4(_rows(rgb).rows)
+
+
+@dataclass(frozen=True, slots=True)
+class ReadResult:
+    teams: dict[str, Team]
+    finder: str  # front step finder that gave the rows
+    tab_found: bool
+    rows: list[RowRead]  # raw model reads
+    timing_ms: dict[str, float]
 
 
 def read_teams(image: Screenshot, known: Iterable[str]) -> dict[str, Team]:
     """{name: team}: the known names that snap, plus names that are not
     known (the caller decides what to do with those)"""
-    rows, logits = _rows(np.asarray(image.convert("RGB")))
+    return read_teams_timed(image, known).teams
+
+
+def read_teams_timed(image: Screenshot, known: Iterable[str]) -> ReadResult:
+    """read_teams, with the raw rows and the time of each step"""
+    start = time.perf_counter()
+    rgb = np.asarray(image.convert("RGB"))
+    convert_ms = _ms(start)
+    r = _rows(rgb)
+    start = time.perf_counter()
+    teams = _teams(r.rows, r.logits, known)
+    return ReadResult(
+        teams=teams,
+        finder=r.finder,
+        tab_found=r.tab_found,
+        rows=r.rows,
+        timing_ms={
+            "convert": convert_ms,
+            "front": r.front_ms,
+            "regions": r.regions_ms,
+            "model": r.model_ms,
+            "policy_snap": r.decode_ms + _ms(start),
+        },
+    )
+
+
+def _teams(
+    rows: list[RowRead], logits: list[Array], known: Iterable[str]
+) -> dict[str, Team]:
     teamed = [(i, t, n) for i, t, n in candidates(rows) if t]
     names = sorted(set(known))
     out: dict[str, Team] = {}
