@@ -895,6 +895,57 @@ process_event_test_cases_base: tuple[
         create_controller(state=create_state(own_username=None)),
         True,
     ),
+    (
+        "requeue from a game you were eliminated from",
+        create_controller(
+            autowho_event_set=True,
+            wants_shown=True,
+            state=create_state(
+                lobby_players={"Player1", "Player2"},
+                last_game_start=1,
+                out_of_sync=True,
+                now_func=lambda: 11,
+            ),
+        ),
+        LobbyJoinEvent("Player4", player_count=2, player_cap=16),
+        create_controller(
+            game_ended_event_set=True,
+            state=create_state(lobby_players={OWN_USERNAME}, in_queue=True),
+        ),
+        True,
+    ),
+    (
+        "requeue from a duel: bedwars stats do not change",
+        create_controller(
+            autowho_event_set=True,
+            state=create_state(
+                last_game_start=1, bedwars_duel="regular", now_func=lambda: 11
+            ),
+        ),
+        LobbyLeaveEvent("Player4"),
+        create_controller(
+            state=create_state(lobby_players={OWN_USERNAME}, in_queue=True)
+        ),
+        True,
+    ),
+    *(
+        (
+            f"late {type(event).__name__} right after the game start is ignored",
+            create_controller(
+                autowho_event_set=True,
+                state=create_state(last_game_start=1, now_func=lambda: 10.9),
+            ),
+            event,
+            create_controller(
+                autowho_event_set=True, state=create_state(last_game_start=1)
+            ),
+            False,
+        )
+        for event in (
+            LobbyJoinEvent("Player4", player_count=16, player_cap=16),
+            LobbyLeaveEvent("Player4"),
+        )
+    ),
 )
 
 process_event_test_ids = [test_case[0] for test_case in process_event_test_cases_base]
@@ -1904,6 +1955,26 @@ FAST_FORWARD_STATE_CASES: Final = (
         ),
     ),
     (
+        # A late player joins right after the game start: still in the game
+        create_controller(state=create_state(now_func=lambda: 1.5)),
+        (
+            f"{CHAT}▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬",  # noqa: E501
+            f"{CHAT}                                  Bed Wars",
+            f"{CHAT}",
+            f"{CHAT}     Protect your bed and destroy the enemy beds.",
+            f"{CHAT}      Upgrade yourself and your team by collecting",
+            f"{CHAT}    Iron, Gold, Emerald and Diamond from generators",
+            f"{CHAT}                  to access powerful upgrades.",
+            f"{CHAT}",
+            f"{CHAT}▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬",  # noqa: E501
+            f"{CHAT}Player1 has joined (16/16)!",
+        ),
+        create_controller(
+            autowho_event_set=True,
+            state=create_state(last_game_start=1.5, out_of_sync=True),
+        ),
+    ),
+    (
         # Setting user clears state
         create_controller(),
         (
@@ -1939,6 +2010,51 @@ def test_fast_forward_state(
 
     new_controller = initial_controller
     assert_controllers_equal(new_controller, target_controller)
+
+
+def test_process_events_requeue_after_eliminated() -> None:
+    """Eliminated, then "Play again" before the game ends: no end line"""
+    now = 1.5
+    controller = create_controller(state=create_state(now_func=lambda: now))
+
+    process_events(
+        parse_loglines(
+            (
+                f"{CHAT}▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬",  # noqa: E501
+                f"{CHAT}                                  Bed Wars",
+                f"{CHAT}",
+                f"{CHAT}     Protect your bed and destroy the enemy beds.",
+                f"{CHAT}      Upgrade yourself and your team by collecting",
+                f"{CHAT}    Iron, Gold, Emerald and Diamond from generators",
+                f"{CHAT}                  to access powerful upgrades.",
+                f"{CHAT}",
+                f"{CHAT}▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬",  # noqa: E501
+                f"{CHAT}Player1 was blasted to the moon by Player2. FINAL KILL!",
+                f"{CHAT}You have been eliminated!",
+            )
+        ),
+        controller,
+    )
+    now = 345.5  # 5:44 later, as in the log
+
+    process_events(
+        parse_loglines(
+            (
+                f"{CHAT}       ",
+                f"{CHAT}Me has joined (2/16)!",
+            )
+        ),
+        controller,
+    )
+
+    assert_controllers_equal(
+        controller,
+        create_controller(
+            game_ended_event_set=True,
+            redraw_event_set=True,
+            state=create_state(lobby_players={OWN_USERNAME}, in_queue=True),
+        ),
+    )
 
 
 @pytest.mark.parametrize(

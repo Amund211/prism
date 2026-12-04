@@ -58,3 +58,5 @@ Real logs: `~/.minecraft/logs/*.log.gz` and `latest.log` (read only).
 The tool understands literal strings with a known prefix (`CHAT_PREFIXES`,
 `CLIENT_INFO_PREFIXES`), and f-strings that start with e.g. `{CHAT}`. An f-string with more
 formatted values cannot be proven and must be marked synthetic.
+Write a blank chat line as an f-string with the same spaces as the log, e.g. `f"{CHAT}"` or
+`f"{CHAT}       "`. A plain string with only a prefix is read as a prefix constant.
