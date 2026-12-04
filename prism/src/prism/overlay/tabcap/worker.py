@@ -1,6 +1,6 @@
 """
 Take a screenshot on each Tab press and read the teams from it. The image
-stays in memory only.
+is stored on disk only by the CaptureStore, when the setting is on.
 
 The pynput callbacks only set state and put on a queue. All capture and
 recognition work happens on the worker thread.
@@ -12,42 +12,47 @@ import sys
 import threading
 import time
 from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
+from prism import VERSION_STRING
 from prism.overlay.state import OverlayState
-from prism.overlay.tabcap.capture import Grabber, RawCapture
+from prism.overlay.tabcap.capture import Grabber
 from prism.overlay.tabcap.policy import (
     CAPTURE_DELAYS_MS,
     burst_origin,
     known_names,
 )
 from prism.overlay.tabcap.screenshot import Team, from_bgra
+from prism.overlay.tabcap.store import Capture, CaptureStore, make_record, stem
 
 if TYPE_CHECKING:  # pragma: nocover
     from collections.abc import Iterable
 
+    from prism.overlay.tabcap.reader import ReadResult
     from prism.overlay.tabcap.screenshot import Screenshot
 
-    ReadTeams = Callable[[Screenshot, Iterable[str]], dict[str, Team]]
+    ReadTeams = Callable[[Screenshot, Iterable[str]], ReadResult]
 
 logger = logging.getLogger(__name__)
 
 
-def _load_read_teams() -> "ReadTeams":  # pragma: nocover
+def _load_read_teams() -> tuple["ReadTeams", str]:  # pragma: nocover
+    """The reader and the SHA-256 of its model"""
     # Use one BLAS thread, so recognition does not take every core from the game
     for var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
         os.environ.setdefault(var, "1")
     # Lazy: cv2, onnxruntime, numpy and PIL are not in the macOS build
     import cv2
 
-    from prism.overlay.tabcap.reader import read_teams
-    from prism.overlay.tabcap.reader.model import session
+    from prism.overlay.tabcap.reader import read_teams_timed
+    from prism.overlay.tabcap.reader.model import session, sha256
 
     # cv2 uses all cores by default
     cv2.setNumThreads(1)
     # Fail here, not on each Tab press, if onnxruntime is missing (Python 3.15)
     session()
-    return read_teams
+    return read_teams_timed, sha256()
 
 
 def capture_supported() -> bool:  # pragma: nocover
@@ -64,16 +69,25 @@ def capture_supported() -> bool:  # pragma: nocover
 
 
 class TabcapWorker:  # pragma: nocover
-    def __init__(self, get_state: Callable[[], OverlayState]) -> None:
+    def __init__(
+        self,
+        get_state: Callable[[], OverlayState],
+        store: CaptureStore | None = None,
+        store_enabled: Callable[[], bool] = lambda: False,
+    ) -> None:
         self.get_state = get_state
+        self.store = store
+        self.store_enabled = store_enabled
 
         self._cond = threading.Condition()
         # Guarded by _cond. A hold is identified by its press number.
         self._held = False
         self._press_count = 0
-        self._pending: tuple[int, float] | None = None
+        # (press number, monotonic press time, wall press time)
+        self._pending: tuple[int, float, datetime] | None = None
         # Worker thread only
         self._last_capture: float | None = None
+        self._model_sha256 = ""
 
     def start(self) -> None:
         threading.Thread(target=self._run, name="TabcapWorker", daemon=True).start()
@@ -84,7 +98,7 @@ class TabcapWorker:  # pragma: nocover
             self._held = True
             self._press_count += 1
             # Replaces a press that the worker has not started yet
-            self._pending = (self._press_count, time.monotonic())
+            self._pending = (self._press_count, time.monotonic(), datetime.now(UTC))
             self._cond.notify()
 
     # pynput thread
@@ -96,7 +110,7 @@ class TabcapWorker:  # pragma: nocover
     def _run(self) -> None:
         try:
             grabber = Grabber()
-            read_teams = _load_read_teams()
+            read_teams, self._model_sha256 = _load_read_teams()
         except Exception:
             logger.exception("Tabcap: failed to start")
             return
@@ -111,10 +125,10 @@ class TabcapWorker:  # pragma: nocover
             with self._cond:
                 self._cond.wait_for(lambda: self._pending is not None)
                 assert self._pending is not None
-                press_id, pressed_at = self._pending
+                press_id, pressed_at, pressed_at_wall = self._pending
                 self._pending = None
             try:
-                self._burst(grabber, read_teams, press_id, pressed_at)
+                self._burst(grabber, read_teams, press_id, pressed_at, pressed_at_wall)
             except Exception:
                 logger.exception("Tabcap: burst failed")
 
@@ -134,26 +148,95 @@ class TabcapWorker:  # pragma: nocover
         read_teams: "ReadTeams",
         press_id: int,
         pressed_at: float,
+        pressed_at_wall: datetime,
     ) -> None:
         known = known_names(self.get_state())
         origin = burst_origin(pressed_at=pressed_at, last_capture=self._last_capture)
 
-        for delay_ms in CAPTURE_DELAYS_MS:
+        for attempt, delay_ms in enumerate(CAPTURE_DELAYS_MS):
             if not self._wait_until(origin + delay_ms / 1000, press_id):
                 return
 
             self._last_capture = time.monotonic()
-            if _read(read_teams, grabber.grab_all(), known):
+            teams = self._capture(
+                grabber,
+                read_teams,
+                known,
+                pressed_at=pressed_at,
+                pressed_at_wall=pressed_at_wall,
+                attempt=attempt,
+                delay_ms=delay_ms,
+            )
+            if teams:
                 return
 
+    def _capture(
+        self,
+        grabber: Grabber,
+        read_teams: "ReadTeams",
+        known: list[str],
+        *,
+        pressed_at: float,
+        pressed_at_wall: datetime,
+        attempt: int,
+        delay_ms: int,
+    ) -> dict[str, Team]:
+        actual_delay_ms = (time.monotonic() - pressed_at) * 1000
+        start = time.perf_counter()
+        capture = grabber.grab_all()
+        grab_ms = _ms(start)
 
-def _read(
-    read_teams: "ReadTeams", capture: RawCapture, known: list[str]
-) -> dict[str, Team]:  # pragma: nocover
-    start = time.monotonic()
-    teams = read_teams(from_bgra(capture.bgra, capture.width, capture.height), known)
-    logger.info(
-        f"Tabcap: {len(teams)} teams of {len(known)} known, "
-        f"read {(time.monotonic() - start) * 1000:.0f} ms"
-    )
-    return teams
+        start = time.perf_counter()
+        image = from_bgra(capture.bgra, capture.width, capture.height)
+        from_bgra_ms = _ms(start)
+
+        start = time.perf_counter()
+        result: "ReadResult | None" = None
+        error = None
+        try:
+            result = read_teams(image, known)
+        except Exception as e:
+            logger.exception("Tabcap: read failed")
+            error = repr(e)
+        read_ms = _ms(start)
+
+        teams = result.teams if result is not None else {}
+        logger.info(
+            f"Tabcap: {len(teams)} teams of {len(known)} known, read {read_ms:.0f} ms"
+        )
+
+        if self.store is not None and self.store_enabled():
+            try:
+                record = make_record(
+                    prism_version=VERSION_STRING,
+                    model_sha256=self._model_sha256,
+                    pressed_at=pressed_at_wall,
+                    planned_delay_ms=delay_ms,
+                    actual_delay_ms=actual_delay_ms,
+                    attempt=attempt,
+                    monitors=capture.monitors,
+                    image_size=(capture.width, capture.height),
+                    known=known,
+                    finder=result.finder if result is not None else None,
+                    tab_found=result is not None and result.tab_found,
+                    rows=result.rows if result is not None else [],
+                    teams=teams,
+                    error=error,
+                    timing_ms={
+                        "grab": grab_ms,
+                        "from_bgra": from_bgra_ms,
+                        **(result.timing_ms if result is not None else {}),
+                        "read": read_ms,
+                    },
+                )
+                self.store.submit(
+                    Capture(stem(pressed_at_wall, delay_ms), image, record)
+                )
+            except Exception:
+                logger.exception("Tabcap: failed to queue the capture")
+
+        return teams
+
+
+def _ms(start: float) -> float:  # pragma: nocover
+    return (time.perf_counter() - start) * 1000

@@ -5,6 +5,7 @@ and bench numbers of the model file.
 """
 
 import functools
+import json
 import os
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -18,6 +19,13 @@ if TYPE_CHECKING:  # pragma: nocover
 
 MODEL = Path(__file__).with_name("rk4_all.onnx")
 SIDECAR = Path(__file__).with_name("rk4_all.json")
+
+
+@functools.cache
+def sha256() -> str:
+    """SHA-256 of the model file, from the sidecar"""
+    sha: str = json.loads(SIDECAR.read_text(encoding="utf-8"))["sha256"]
+    return sha
 
 
 # nocover: no onnxruntime on macOS. test_model runs these on Linux and Windows
