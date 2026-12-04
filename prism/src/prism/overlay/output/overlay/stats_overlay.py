@@ -83,7 +83,9 @@ class StatsOverlay:  # pragma: nocover
         # Set up the tab listener
         self.tab_held = False
         self.listener: "pynput.keyboard.Listener | None" = None
-        if self.controller.settings.show_on_tab or self.tabcap is not None:
+        if self.controller.settings.show_on_tab or (
+            self.tabcap is not None and self.controller.settings.tabcap_enabled
+        ):
             self.setup_tab_listener()
 
         # Update geometry and stuff, if necessary
@@ -147,7 +149,7 @@ class StatsOverlay:  # pragma: nocover
             key = normalize(pynput_key)
             if key == tab_hotkey:
                 self.tab_held = True
-                if self.tabcap is not None:
+                if self.tabcap is not None and self.controller.settings.tabcap_enabled:
                     self.tabcap.on_tab_press()
                 if self.controller.settings.show_on_tab:
                     self.window.show()

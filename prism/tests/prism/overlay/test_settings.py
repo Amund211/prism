@@ -64,6 +64,7 @@ def make_settings_dict(
     autohide_timeout: int | None = None,
     show_on_tab: bool | None = None,
     show_on_tab_keybind: KeyDict | None = None,
+    tabcap_enabled: bool | None = None,
     tabcap_store_captures: bool | None = None,
     autowho: bool | None = None,
     autowho_delay: float | None = None,
@@ -111,6 +112,7 @@ def make_settings_dict(
             show_on_tab_keybind,
             default=SpecialKeyDict(name="tab", vk=None, key_type="special"),
         ),
+        "tabcap_enabled": value_or_default(tabcap_enabled, default=True),
         "tabcap_store_captures": value_or_default(tabcap_store_captures, default=True),
         "autowho": value_or_default(autowho, default=True),
         "autowho_delay": value_or_default(autowho_delay, default=2.0),
@@ -160,6 +162,7 @@ settings_to_dict_cases: tuple[tuple[Settings, SettingsDict], ...] = (
             autohide_timeout=8,
             show_on_tab=True,
             show_on_tab_keybind=AlphanumericKey(name="a", char="a"),
+            tabcap_enabled=True,
             tabcap_store_captures=True,
             autowho=True,
             autowho_delay=2.1,
@@ -196,6 +199,7 @@ settings_to_dict_cases: tuple[tuple[Settings, SettingsDict], ...] = (
             "show_on_tab_keybind": AlphanumericKeyDict(
                 name="a", char="a", key_type="alphanumeric"
             ),
+            "tabcap_enabled": True,
             "tabcap_store_captures": True,
             "autowho": True,
             "autowho_delay": 2.1,
@@ -233,6 +237,7 @@ settings_to_dict_cases: tuple[tuple[Settings, SettingsDict], ...] = (
             autohide_timeout=19,
             show_on_tab=False,
             show_on_tab_keybind=SpecialKey(name="tab", vk=None),
+            tabcap_enabled=False,
             tabcap_store_captures=False,
             autowho=False,
             autowho_delay=0.1,
@@ -269,6 +274,7 @@ settings_to_dict_cases: tuple[tuple[Settings, SettingsDict], ...] = (
             "show_on_tab_keybind": SpecialKeyDict(
                 name="tab", vk=None, key_type="special"
             ),
+            "tabcap_enabled": False,
             "tabcap_store_captures": False,
             "autowho": False,
             "autowho_delay": 0.1,
@@ -510,6 +516,7 @@ fill_settings_test_cases: tuple[
             "show_on_tab_keybind": SpecialKeyDict(
                 name="somekey", vk=123456, key_type="special"
             ),
+            "tabcap_enabled": False,
             "tabcap_store_captures": False,
             "autowho": True,
             "autowho_delay": 1,
@@ -548,6 +555,7 @@ fill_settings_test_cases: tuple[
             show_on_tab_keybind=SpecialKeyDict(
                 name="somekey", vk=123456, key_type="special"
             ),
+            tabcap_enabled=False,
             tabcap_store_captures=False,
             autowho=True,
             autowho_delay=1,
@@ -631,6 +639,12 @@ fill_settings_test_cases: tuple[
     (
         # Invalid type: the default
         {"tabcap_store_captures": "yes"},
+        make_settings_dict(),
+        True,
+    ),
+    (
+        # Invalid type: the default
+        {"tabcap_enabled": "yes"},
         make_settings_dict(),
         True,
     ),
