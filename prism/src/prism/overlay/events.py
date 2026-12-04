@@ -1,6 +1,9 @@
+from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import Enum, auto, unique
 from typing import Literal, Union
+
+from prism.overlay.tabcap.screenshot import Team
 
 PartyRole = Literal["leader", "moderators", "members"]
 BedwarsDuelType = Literal["regular", "rush"]
@@ -50,6 +53,9 @@ class EventType(Enum):
 
     # Commands /w !<command>
     WHISPER_COMMAND_SET_NICK = auto()
+
+    # Teams read from a screenshot of the tab list
+    TABCAP_READ = auto()
 
 
 @dataclass
@@ -205,7 +211,17 @@ class SingleplayerStartEvent:
     event_type: Literal[EventType.SINGLEPLAYER_START] = EventType.SINGLEPLAYER_START
 
 
+@dataclass
+class TabcapReadEvent:
+    game_start: float | None  # last_game_start at the time of the screenshot
+    teams: Mapping[str, Team]
+    event_type: Literal[EventType.TABCAP_READ] = EventType.TABCAP_READ
+
+
 ClientEvent = Union[InitializeAsEvent, ServerConnectEvent, SingleplayerStartEvent]
+
+# Events from the overlay itself, not from the log
+InternalEvent = TabcapReadEvent
 
 ChatEvent = Union[
     NewNicknameEvent,
@@ -231,4 +247,4 @@ ChatEvent = Union[
     WhisperCommandSetNickEvent,
 ]
 
-Event = Union[ClientEvent, ChatEvent]
+Event = Union[ClientEvent, ChatEvent, InternalEvent]

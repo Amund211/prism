@@ -1,9 +1,11 @@
-from collections.abc import Callable
+import logging
+from collections.abc import Callable, Mapping
 
 import pytest
 
 from prism.overlay.server import Server
 from prism.overlay.state import OverlayState
+from prism.overlay.tabcap.screenshot import Team
 from tests.prism.overlay.utils import OWN_USERNAME, create_dirty_state, create_state
 
 HYPIXEL = Server.from_host("mc.hypixel.net")
@@ -51,7 +53,12 @@ def test_time_in_game(state: OverlayState, time_in_game: float | None) -> None:
             create_state(last_game_start=5, bedwars_duel="unknown", now_func=lambda: 5),
         ),
         (
-            create_state(last_game_start=1, bedwars_duel="rush", now_func=lambda: 5),
+            create_state(
+                last_game_start=1,
+                bedwars_duel="rush",
+                now_func=lambda: 5,
+                teams={"Player1": "red"},
+            ),
             OverlayState.join_game,
             create_state(last_game_start=5, now_func=lambda: 5),
         ),
@@ -61,7 +68,9 @@ def test_time_in_game(state: OverlayState, time_in_game: float | None) -> None:
             create_state(last_game_start=1, bedwars_duel="regular"),
         ),
         (
-            create_state(last_game_start=1, bedwars_duel="rush"),
+            create_state(
+                last_game_start=1, bedwars_duel="rush", teams={"Player1": "red"}
+            ),
             OverlayState.leave_game,
             create_state(),
         ),
@@ -73,6 +82,67 @@ def test_bedwars_duel_transitions(
     after: OverlayState,
 ) -> None:
     assert transition(before) == after
+
+
+def test_add_teams() -> None:
+    state = create_state(last_game_start=1, teams={"Player1": "red", "Player2": "blue"})
+    # The newest read wins for each player
+    assert state.add_teams(1, {"Player2": "green", "Player3": "aqua"}) == (
+        create_state(
+            last_game_start=1,
+            teams={"Player1": "red", "Player2": "green", "Player3": "aqua"},
+        )
+    )
+
+
+@pytest.mark.parametrize(
+    "state, game_start, teams",
+    (
+        # From another game
+        (create_state(last_game_start=2), 1, {"Player1": "red"}),
+        (create_state(), 1, {"Player1": "red"}),
+        (create_state(last_game_start=1), None, {"Player1": "red"}),
+        # Not in a game
+        (create_state(), None, {"Player1": "red"}),
+        # No change
+        (create_state(last_game_start=1), 1, {}),
+        (
+            create_state(last_game_start=1, teams={"Player1": "red"}),
+            1,
+            {"Player1": "red"},
+        ),
+    ),
+)
+def test_add_teams_no_change(
+    state: OverlayState, game_start: float | None, teams: Mapping[str, Team]
+) -> None:
+    assert state.add_teams(game_start, teams) is state
+
+
+@pytest.mark.parametrize(
+    "game_start, level",
+    (
+        # Reads in a lobby are common: debug only
+        (None, logging.DEBUG),
+        # A read from an old game is rare
+        (1, logging.INFO),
+    ),
+)
+def test_add_teams_drop_log_level(
+    game_start: float | None, level: int, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG, logger="prism.overlay.state")
+    create_state(last_game_start=2).add_teams(game_start, {"Player1": "red"})
+    assert [record.levelno for record in caplog.records] == [level]
+
+
+def test_set_lobby_keeps_teams() -> None:
+    state = create_state(last_game_start=1, teams={"Player1": "red"})
+    assert state.set_lobby(["Player2"]).teams == {("Player1", "red")}
+
+
+def test_state_is_hashable() -> None:
+    assert hash(create_dirty_state()) == hash(create_dirty_state())
 
 
 def test_join_queue_in_queue() -> None:

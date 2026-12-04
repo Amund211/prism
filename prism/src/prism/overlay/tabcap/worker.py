@@ -16,6 +16,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from prism import VERSION_STRING
+from prism.overlay.events import TabcapReadEvent
 from prism.overlay.state import OverlayState
 from prism.overlay.tabcap.capture import Grabber
 from prism.overlay.tabcap.policy import (
@@ -72,10 +73,13 @@ class TabcapWorker:  # pragma: nocover
     def __init__(
         self,
         get_state: Callable[[], OverlayState],
+        put_event: Callable[[TabcapReadEvent], None],
         store: CaptureStore | None = None,
         store_enabled: Callable[[], bool] = lambda: False,
     ) -> None:
         self.get_state = get_state
+        # The state thread is the only writer of the state
+        self.put_event = put_event
         self.store = store
         self.store_enabled = store_enabled
 
@@ -150,24 +154,26 @@ class TabcapWorker:  # pragma: nocover
         pressed_at: float,
         pressed_at_wall: datetime,
     ) -> None:
-        known = known_names(self.get_state())
         origin = burst_origin(pressed_at=pressed_at, last_capture=self._last_capture)
 
         for attempt, delay_ms in enumerate(CAPTURE_DELAYS_MS):
             if not self._wait_until(origin + delay_ms / 1000, press_id):
                 return
 
+            # The game at the time of the screenshot, not at the press
+            state = self.get_state()
             self._last_capture = time.monotonic()
             teams = self._capture(
                 grabber,
                 read_teams,
-                known,
+                known_names(state),
                 pressed_at=pressed_at,
                 pressed_at_wall=pressed_at_wall,
                 attempt=attempt,
                 delay_ms=delay_ms,
             )
             if teams:
+                self.put_event(TabcapReadEvent(state.last_game_start, teams))
                 return
 
     def _capture(
