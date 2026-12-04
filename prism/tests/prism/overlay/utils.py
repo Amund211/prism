@@ -509,3 +509,7 @@ def assert_controllers_equal(
     assert get_queue_contents(
         controller1.current_player_updates_queue
     ) == get_queue_contents(controller2.current_player_updates_queue)
+
+    assert get_queue_contents(controller1.state_events) == get_queue_contents(
+        controller2.state_events
+    )

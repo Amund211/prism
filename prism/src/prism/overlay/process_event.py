@@ -1,5 +1,5 @@
 import logging
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import replace
 
 from prism.overlay.behaviour import bedwars_game_ended, set_nickname
@@ -297,6 +297,14 @@ def process_event(
         return state, False
 
 
+def parse_loglines(loglines: Iterable[str]) -> Iterator[Event]:
+    """The events in the loglines"""
+    for line in loglines:
+        event = parse_logline(line)
+        if event is not None:
+            yield event
+
+
 def fast_forward_state(controller: OverlayController, loglines: Iterable[str]) -> None:
     """
     Process the state changes for each logline without outputting anything
@@ -304,28 +312,24 @@ def fast_forward_state(controller: OverlayController, loglines: Iterable[str]) -
     NOTE: Caller must ensure exclusive write-access to controller.state
     """
     logger.info("Fast forwarding state")
-    for line in loglines:
-        event = parse_logline(line)
-
-        if event is None:
-            continue
-
+    for event in parse_loglines(loglines):
         controller.state, redraw = process_event(controller, event)
     logger.info("Done fast forwarding state")
 
 
-def process_loglines(loglines: Iterable[str], controller: OverlayController) -> None:
+def queue_loglines(loglines: Iterable[str], controller: OverlayController) -> None:
+    """Put the events in the loglines on the state thread's queue"""
+    for event in parse_loglines(loglines):
+        controller.state_events.put(event)
+
+
+def process_events(events: Iterable[Event], controller: OverlayController) -> None:
     """
     Update state and set the redraw event
 
     NOTE: Caller must ensure exclusive write-access to controller.state
     """
-    for line in loglines:
-        event = parse_logline(line)
-
-        if event is None:
-            continue
-
+    for event in events:
         controller.state, redraw = process_event(controller, event)
 
         if redraw:

@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Protocol
 
 from prism.errors import APIError, APIKeyError, APIThrottleError, PlayerNotFoundError
 from prism.flashlight.notices import FlashlightNotice
+from prism.overlay.events import Event
 from prism.player import MISSING_WINSTREAKS, Account, KnownPlayer, Tags, Winstreaks
 from prism.ssl_errors import MissingLocalIssuerSSLError
 
@@ -94,6 +95,9 @@ class OverlayController:
         self.redraw_event = threading.Event()
         self.game_ended_event = threading.Event()
         self.autowho_event = threading.Event()
+
+        # Events for the state thread, the only writer of self.state after startup
+        self.state_events = queue.Queue[Event]()
 
         # Usernames we want the stats of
         self.requested_stats_queue = queue.Queue[str]()
