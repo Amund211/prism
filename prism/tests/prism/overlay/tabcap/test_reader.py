@@ -97,6 +97,7 @@ def test_posterior() -> None:
 def test_sidecar() -> None:
     side = json.loads(model.SIDECAR.read_text(encoding="utf-8"))
     assert hashlib.sha256(model.MODEL.read_bytes()).hexdigest() == side["sha256"]
+    assert model.sha256() == side["sha256"]
     assert side["model"] == model.MODEL.name
     assert side["charset"] == CHARS_K
     assert side["tokens"] == {"team": TEAM_TOKEN, "kind": KIND_TOKEN}

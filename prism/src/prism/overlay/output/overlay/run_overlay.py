@@ -6,11 +6,13 @@ from collections.abc import Iterable
 from prism.flashlight.auth.manager import AuthManager
 from prism.overlay.behaviour import get_cached_player_or_enqueue_request, should_redraw
 from prism.overlay.controller import OverlayController
+from prism.overlay.directories import CACHE_DIR
 from prism.overlay.microsoft_account import MicrosoftAccount
 from prism.overlay.output.cells import InfoCellValue
 from prism.overlay.output.overlay.stats_overlay import StatsOverlay
 from prism.overlay.output.overlay.utils import OverlayRowData, player_to_row
 from prism.overlay.rating import sort_players
+from prism.overlay.tabcap.store import CaptureStore
 from prism.overlay.tabcap.worker import TabcapWorker, capture_supported
 from prism.overlay.threading import start_threads
 from prism.overlay.visibility import Visibility, get_visibility
@@ -246,7 +248,14 @@ def run_overlay(
 
     tabcap = None
     if capture_supported():
-        tabcap = TabcapWorker(lambda: controller.state)
+        # Started also when storing is off: it still deletes old captures
+        store = CaptureStore(CACHE_DIR / "tabcap" / "captures")
+        store.start()
+        tabcap = TabcapWorker(
+            lambda: controller.state,
+            store=store,
+            store_enabled=lambda: controller.settings.tabcap_store_captures,
+        )
         tabcap.start()
     else:
         logger.info("Tabcap: screen capture not supported here")

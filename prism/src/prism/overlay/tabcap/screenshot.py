@@ -11,7 +11,7 @@ TEAMS: frozenset[Team] = frozenset(
     ("red", "blue", "green", "yellow", "aqua", "white", "pink", "gray")
 )
 
-# In-memory screenshot. Never written to disk by the overlay.
+# In-memory screenshot. Written to disk only by tabcap.store, if the setting is on.
 Screenshot: TypeAlias = "Image.Image"
 
 
