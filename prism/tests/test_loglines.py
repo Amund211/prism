@@ -31,7 +31,10 @@ REAL_CHAT = "[21:18:04] [Client thread/INFO]: [CHAT] "
             ("", "(Client thread) Info [CHAT] ", "Bob has joined (1/8)!"),
         ),
         ("no prefix", None),
-        ("[Client thread/INFO]: [CHAT]    ", None),
+        (
+            "[Client thread/INFO]: [CHAT]    ",
+            ("", "[Client thread/INFO]: [CHAT] ", ""),
+        ),
     ),
 )
 def test_split_logline(line: str, expected: tuple[str, str, str] | None) -> None:
@@ -64,6 +67,10 @@ LINES = (
     f"{CHAT}{CHAT} dynamic",
     "Player1",
     f"{CHAT}",
+    f"{CHAT}       ",
+    f"",
+    f"{CHAT}", f"{CHAT}Player1 has joined (1/8)!",
+    f"{PREFIX}",
 )
 """
 
@@ -73,6 +80,11 @@ def test_extract_candidates() -> None:
         Candidate(3, "Player1 has joined (1/8)!", None),
         Candidate(4, "Player2: hello", "[10:00:00] [Client thread/INFO]: [CHAT] "),
         Candidate(5, None, None),
+        # Blank chat messages are real loglines. Their spaces are kept
+        Candidate(7, "", None),
+        Candidate(8, "       ", None),
+        Candidate(10, "", None),
+        Candidate(10, "Player1 has joined (1/8)!", None),
     ]
 
 
@@ -95,6 +107,13 @@ def test_extract_candidates() -> None:
         ),
         ("Player1: hi", None, f"{REAL_CHAT}Bob: hi!", None),
         ("Player1: hi", None, "Bob: hi", None),
+        ("", None, REAL_CHAT, "exact message-only"),
+        ("   ", None, f"{REAL_CHAT}   ", "exact message-only"),
+        # A blank message must have the same spaces
+        ("", None, f"{REAL_CHAT}   ", None),
+        ("   ", None, f"{REAL_CHAT}  ", None),
+        ("", None, f"{REAL_CHAT}hi", None),
+        ("hi", None, REAL_CHAT, None),
     ),
 )
 def test_rate(message: str, prefix: str | None, real: str, expected: str) -> None:
@@ -106,20 +125,39 @@ def test_main(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     source.write_text(SOURCE, encoding="utf8")
     gz = tmp_path / "2020-01-01-1.log.gz"
     with gzip.open(gz, "wt", encoding="utf8") as f:
-        f.write(f"{REAL_CHAT}Bob has joined (1/8)!\n{REAL_CHAT}§7Bob§7: gg\n")
+        f.write(
+            f"{REAL_CHAT}Bob has joined (1/8)!\n{REAL_CHAT}§7Bob§7: gg\n"
+            f"{REAL_CHAT}\n{REAL_CHAT}       \n"
+        )
     latest = tmp_path / "latest.log"
     latest.write_bytes(b"[10:00:00] [Client thread/INFO]: [CHAT] \xa7aAlice: hello\n")
     latest_utf8 = tmp_path / "latest2.log"
     latest_utf8.write_text(f"{REAL_CHAT}Alice: hello\n", encoding="utf8")
 
-    assert main([f"{source}:3={gz}:1", f"{source}:4={latest_utf8}:1"]) == 0
+    assert (
+        main(
+            [
+                f"{source}:3={gz}:1",
+                f"{source}:4={latest_utf8}:1",
+                f"{source}:7={gz}:3",
+                f"{source}:8={gz}:4",
+                # A blank candidate on the line does not hide the logline
+                f"{source}:10={gz}:1",
+            ]
+        )
+        == 0
+    )
     out = capsys.readouterr().out.splitlines()
     assert out == [
         f"{source}:3 PROVEN anonymized message-only {gz}:1: "
         f"{REAL_CHAT}Bob has joined (1/8)!",
         f"{source}:4 PROVEN anonymized full-line {latest_utf8}:1: "
         f"{REAL_CHAT}Alice: hello",
-        "2 proofs: 2 proven, 0 failed",
+        f"{source}:7 PROVEN exact message-only {gz}:3: {REAL_CHAT}",
+        f"{source}:8 PROVEN exact message-only {gz}:4: {REAL_CHAT}       ",
+        f"{source}:10 PROVEN anonymized message-only {gz}:1: "
+        f"{REAL_CHAT}Bob has joined (1/8)!",
+        "5 proofs: 5 proven, 0 failed",
     ]
 
     assert (
@@ -129,6 +167,8 @@ def test_main(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
                 f"{source}:4={latest}:1",  # Not utf8: decoded as cp1252
                 f"{source}:5={gz}:1",
                 f"{source}:6={gz}:1",
+                # Only a chat prefix alone is a blank chat line
+                f"{source}:11={gz}:3",
                 f"{source}:3={gz}:9",
                 f"{source}:3",
             ]
@@ -143,7 +183,8 @@ def test_main(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
         " | expected: Player2: hello",
         f"{source}:5 BAD PROOF: not a literal logline",
         f"{source}:6 BAD PROOF: no logline on this source line",
+        f"{source}:11 BAD PROOF: no logline on this source line",
         f"{source}:3 BAD PROOF: {gz} has no line 9",
         f"{source}:3 BAD PROOF: expected SRC_FILE:LINE=LOG_FILE:LINE",
-        "6 proofs: 0 proven, 6 failed",
+        "7 proofs: 0 proven, 7 failed",
     ]
