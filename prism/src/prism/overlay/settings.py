@@ -74,6 +74,7 @@ class SettingsDict(TypedDict):
     discord_show_session_stats: bool
     discord_show_party: bool
     hide_dead_players: bool
+    hide_from_screen_capture: bool
     disable_overrideredirect: bool
     hide_with_alpha: bool
     alpha_hundredths: int
@@ -114,6 +115,7 @@ class Settings:
     discord_show_session_stats: bool
     discord_show_party: bool
     hide_dead_players: bool
+    hide_from_screen_capture: bool
     disable_overrideredirect: bool
     hide_with_alpha: bool
     alpha_hundredths: int
@@ -165,6 +167,7 @@ class Settings:
             discord_show_session_stats=source["discord_show_session_stats"],
             discord_show_party=source["discord_show_party"],
             hide_dead_players=source["hide_dead_players"],
+            hide_from_screen_capture=source["hide_from_screen_capture"],
             disable_overrideredirect=source["disable_overrideredirect"],
             hide_with_alpha=source["hide_with_alpha"],
             alpha_hundredths=source["alpha_hundredths"],
@@ -204,6 +207,7 @@ class Settings:
             "discord_show_session_stats": self.discord_show_session_stats,
             "discord_show_party": self.discord_show_party,
             "hide_dead_players": self.hide_dead_players,
+            "hide_from_screen_capture": self.hide_from_screen_capture,
             "disable_overrideredirect": self.disable_overrideredirect,
             "hide_with_alpha": self.hide_with_alpha,
             "alpha_hundredths": self.alpha_hundredths,
@@ -244,6 +248,7 @@ class Settings:
         self.discord_show_session_stats = new_settings["discord_show_session_stats"]
         self.discord_show_party = new_settings["discord_show_party"]
         self.hide_dead_players = new_settings["hide_dead_players"]
+        self.hide_from_screen_capture = new_settings["hide_from_screen_capture"]
         self.disable_overrideredirect = new_settings["disable_overrideredirect"]
         self.hide_with_alpha = new_settings["hide_with_alpha"]
         self.alpha_hundredths = new_settings["alpha_hundredths"]
@@ -501,6 +506,10 @@ def fill_missing_settings(
         incomplete_settings, "hide_dead_players", settings_updated, default=True
     )
 
+    hide_from_screen_capture, settings_updated = get_boolean_setting(
+        incomplete_settings, "hide_from_screen_capture", settings_updated, default=True
+    )
+
     disable_overrideredirect, settings_updated = get_boolean_setting(
         incomplete_settings, "disable_overrideredirect", settings_updated, default=False
     )
@@ -544,6 +553,7 @@ def fill_missing_settings(
         "discord_show_session_stats": discord_show_session_stats,
         "discord_show_party": discord_show_party,
         "hide_dead_players": hide_dead_players,
+        "hide_from_screen_capture": hide_from_screen_capture,
         "disable_overrideredirect": disable_overrideredirect,
         "hide_with_alpha": hide_with_alpha,
         "alpha_hundredths": alpha_hundredths,

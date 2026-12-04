@@ -1103,6 +1103,7 @@ class DisplaySettings:
 
     sort_order: ColumnName
     hide_dead_players: bool
+    hide_from_screen_capture: bool
     autohide_timeout: int
 
 
@@ -1150,6 +1151,29 @@ class DisplaySection:  # pragma: nocover
         parent.make_widgets_scrollable(
             hide_dead_players_label, self.hide_dead_players_toggle.button
         )
+
+        hide_from_screen_capture_label = tk.Label(
+            self.frame,
+            text=(
+                "Hide from screen capture:\n"
+                "*Also from OBS and screen share.*\n"
+                "*Helps reading the player list. Windows only*"
+            ),
+            font=("Consolas", 10),
+            foreground="white",
+            background="black",
+        )
+        hide_from_screen_capture_label.grid(row=2, column=0, sticky=tk.E)
+        self.hide_from_screen_capture_toggle = ToggleButton(self.frame)
+        self.hide_from_screen_capture_toggle.button.grid(row=2, column=1)
+        parent.make_widgets_scrollable(
+            hide_from_screen_capture_label,
+            self.hide_from_screen_capture_toggle.button,
+        )
+        if sys.platform != "win32":
+            self.hide_from_screen_capture_toggle.button.config(
+                state=tk.DISABLED, cursor="arrow"
+            )
 
         autohide_timeout_label = tk.Label(
             self.frame,
@@ -1199,6 +1223,7 @@ class DisplaySection:  # pragma: nocover
         """Set the state of this section"""
         self.sort_order_variable.set(settings.sort_order)
         self.hide_dead_players_toggle.set(settings.hide_dead_players)
+        self.hide_from_screen_capture_toggle.set(settings.hide_from_screen_capture)
         self.autohide_timeout_variable.set(settings.autohide_timeout)
 
     def get(self, fallback_sort_order: ColumnName) -> DisplaySettings:
@@ -1215,6 +1240,7 @@ class DisplaySection:  # pragma: nocover
         return DisplaySettings(
             sort_order=sort_order,
             hide_dead_players=self.hide_dead_players_toggle.enabled,
+            hide_from_screen_capture=self.hide_from_screen_capture_toggle.enabled,
             autohide_timeout=self.clamp_autohide_timeout(
                 self.autohide_timeout_variable.get()
             ),
@@ -1886,6 +1912,7 @@ class SettingsPage:  # pragma: nocover
                 DisplaySettings(
                     sort_order=settings.sort_order,
                     hide_dead_players=settings.hide_dead_players,
+                    hide_from_screen_capture=settings.hide_from_screen_capture,
                     autohide_timeout=settings.autohide_timeout,
                 )
             )
@@ -1984,6 +2011,7 @@ class SettingsPage:  # pragma: nocover
             discord_show_session_stats=discord_settings.discord_show_session_stats,
             discord_show_party=discord_settings.discord_show_party,
             hide_dead_players=display_settings.hide_dead_players,
+            hide_from_screen_capture=display_settings.hide_from_screen_capture,
             disable_overrideredirect=disable_overrideredirect,
             hide_with_alpha=hide_with_alpha,
             alpha_hundredths=graphics_settings.alpha_hundredths,
