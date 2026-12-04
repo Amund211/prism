@@ -58,6 +58,7 @@ class SettingsDict(TypedDict):
     autohide_timeout: int
     show_on_tab: bool
     show_on_tab_keybind: KeyDict
+    tabcap_enabled: bool
     tabcap_store_captures: bool
     autowho: bool
     autowho_delay: float
@@ -95,6 +96,7 @@ class Settings:
     autohide_timeout: int
     show_on_tab: bool
     show_on_tab_keybind: Key
+    tabcap_enabled: bool
     tabcap_store_captures: bool
     autowho: bool
     autowho_delay: float
@@ -143,6 +145,7 @@ class Settings:
             autohide_timeout=source["autohide_timeout"],
             show_on_tab=source["show_on_tab"],
             show_on_tab_keybind=construct_key(source["show_on_tab_keybind"]),
+            tabcap_enabled=source["tabcap_enabled"],
             tabcap_store_captures=source["tabcap_store_captures"],
             autowho=source["autowho"],
             autowho_delay=source["autowho_delay"],
@@ -179,6 +182,7 @@ class Settings:
             "autohide_timeout": self.autohide_timeout,
             "show_on_tab": self.show_on_tab,
             "show_on_tab_keybind": self.show_on_tab_keybind.to_dict(),
+            "tabcap_enabled": self.tabcap_enabled,
             "tabcap_store_captures": self.tabcap_store_captures,
             "autowho": self.autowho,
             "autowho_delay": self.autowho_delay,
@@ -216,6 +220,7 @@ class Settings:
         self.autohide_timeout = new_settings["autohide_timeout"]
         self.show_on_tab = new_settings["show_on_tab"]
         self.show_on_tab_keybind = construct_key(new_settings["show_on_tab_keybind"])
+        self.tabcap_enabled = new_settings["tabcap_enabled"]
         self.tabcap_store_captures = new_settings["tabcap_store_captures"]
         self.autowho = new_settings["autowho"]
         self.autowho_delay = new_settings["autowho_delay"]
@@ -408,6 +413,10 @@ def fill_missing_settings(
     else:
         show_on_tab_keybind = sot_keybind_key_dict
 
+    tabcap_enabled, settings_updated = get_boolean_setting(
+        incomplete_settings, "tabcap_enabled", settings_updated, default=True
+    )
+
     tabcap_store_captures, settings_updated = get_boolean_setting(
         incomplete_settings, "tabcap_store_captures", settings_updated, default=True
     )
@@ -501,6 +510,7 @@ def fill_missing_settings(
         "autohide_timeout": autohide_timeout,
         "show_on_tab": show_on_tab,
         "show_on_tab_keybind": show_on_tab_keybind,
+        "tabcap_enabled": tabcap_enabled,
         "tabcap_store_captures": tabcap_store_captures,
         "autowho": autowho,
         "autowho_delay": autowho_delay,

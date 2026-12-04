@@ -790,6 +790,62 @@ class AutoWhoSection:  # pragma: nocover
 
 
 @dataclass(frozen=True, slots=True)
+class PlayerListSettings:
+    """Settings for the PlayerListSection"""
+
+    tabcap_enabled: bool
+
+
+class PlayerListSection:  # pragma: nocover
+    def __init__(self, parent: "SettingsPage") -> None:
+        self.frame = parent.make_section(
+            "Read the player list",
+            "Read the player list from a screenshot when you press the show on tab "
+            "hotkey",
+        )
+        self.frame.columnconfigure(0, weight=0)
+
+        tabcap_enabled_label = tk.Label(
+            self.frame,
+            text="Read the player list: ",
+            font=("Consolas", 12),
+            foreground="white",
+            background="black",
+        )
+        tabcap_enabled_label.grid(row=0, column=0, sticky=tk.E)
+        self.tabcap_enabled_toggle = ToggleButton(self.frame)
+        self.tabcap_enabled_toggle.button.grid(row=0, column=1)
+        parent.make_widgets_scrollable(
+            tabcap_enabled_label,
+            self.tabcap_enabled_toggle.button,
+        )
+
+        # No captures on macOS, Wayland, or with no display
+        if not capture_supported():
+            self.tabcap_enabled_toggle.button.config(state=tk.DISABLED, cursor="arrow")
+
+            not_supported_label = tk.Label(
+                self.frame,
+                text="NOT AVAILABLE ON MAC OR WAYLAND",
+                font=("Consolas", 12),
+                foreground="red",
+                background="black",
+            )
+            not_supported_label.grid(row=10, column=0, columnspan=2)
+            parent.make_widgets_scrollable(not_supported_label)
+
+    def set(self, settings: PlayerListSettings) -> None:
+        """Set the state of this section"""
+        self.tabcap_enabled_toggle.set(settings.tabcap_enabled)
+
+    def get(self) -> PlayerListSettings:
+        """Get the state of this section"""
+        return PlayerListSettings(
+            tabcap_enabled=self.tabcap_enabled_toggle.enabled,
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class DiscordSettings:
     """Settings for the DiscordSection"""
 
@@ -1645,6 +1701,7 @@ class SettingsPage:  # pragma: nocover
         )
         self.general_settings_section = GeneralSettingSection(self)
         self.autowho_section = AutoWhoSection(self)
+        self.player_list_section = PlayerListSection(self)
         self.display_section = DisplaySection(
             self, trace_for_preview=self._trace_for_preview
         )
@@ -1771,6 +1828,9 @@ class SettingsPage:  # pragma: nocover
                     autowho_delay=settings.autowho_delay,
                 )
             )
+            self.player_list_section.set(
+                PlayerListSettings(tabcap_enabled=settings.tabcap_enabled)
+            )
             self.performance_section.set(
                 PerformanceSettings(stats_thread_count=settings.stats_thread_count)
             )
@@ -1820,6 +1880,7 @@ class SettingsPage:  # pragma: nocover
         urchin_settings = self.urchin_section.get()
         general_settings = self.general_settings_section.get()
         autowho_settings = self.autowho_section.get()
+        player_list_settings = self.player_list_section.get()
 
         performance_settings = self.performance_section.get()
 
@@ -1859,6 +1920,7 @@ class SettingsPage:  # pragma: nocover
             autohide_timeout=display_settings.autohide_timeout,
             show_on_tab=general_settings.show_on_tab,
             show_on_tab_keybind=general_settings.show_on_tab_keybind.to_dict(),
+            tabcap_enabled=player_list_settings.tabcap_enabled,
             tabcap_store_captures=general_settings.tabcap_store_captures,
             autowho=autowho_settings.autowho,
             autowho_delay=autowho_settings.autowho_delay,
@@ -1885,7 +1947,9 @@ class SettingsPage:  # pragma: nocover
         # Setup/stop tab listener
         # NOTE: This happens outside of update_settings, so care must be taken if
         #       update_settings is called somewhere else to also setup/stop the listener
-        if self.controller.settings.show_on_tab or self.overlay.tabcap is not None:
+        if self.controller.settings.show_on_tab or (
+            self.overlay.tabcap is not None and self.controller.settings.tabcap_enabled
+        ):
             self.overlay.setup_tab_listener(
                 restart=general_settings.show_on_tab_keybind != old_show_on_tab_keybind
             )
