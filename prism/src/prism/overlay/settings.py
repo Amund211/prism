@@ -60,6 +60,7 @@ class SettingsDict(TypedDict):
     show_on_tab_keybind: KeyDict
     tabcap_enabled: bool
     tabcap_add_players: bool
+    tabcap_group_by_teams: bool
     tabcap_store_captures: bool
     autowho: bool
     autowho_delay: float
@@ -99,6 +100,7 @@ class Settings:
     show_on_tab_keybind: Key
     tabcap_enabled: bool
     tabcap_add_players: bool
+    tabcap_group_by_teams: bool
     tabcap_store_captures: bool
     autowho: bool
     autowho_delay: float
@@ -149,6 +151,7 @@ class Settings:
             show_on_tab_keybind=construct_key(source["show_on_tab_keybind"]),
             tabcap_enabled=source["tabcap_enabled"],
             tabcap_add_players=source["tabcap_add_players"],
+            tabcap_group_by_teams=source["tabcap_group_by_teams"],
             tabcap_store_captures=source["tabcap_store_captures"],
             autowho=source["autowho"],
             autowho_delay=source["autowho_delay"],
@@ -187,6 +190,7 @@ class Settings:
             "show_on_tab_keybind": self.show_on_tab_keybind.to_dict(),
             "tabcap_enabled": self.tabcap_enabled,
             "tabcap_add_players": self.tabcap_add_players,
+            "tabcap_group_by_teams": self.tabcap_group_by_teams,
             "tabcap_store_captures": self.tabcap_store_captures,
             "autowho": self.autowho,
             "autowho_delay": self.autowho_delay,
@@ -226,6 +230,7 @@ class Settings:
         self.show_on_tab_keybind = construct_key(new_settings["show_on_tab_keybind"])
         self.tabcap_enabled = new_settings["tabcap_enabled"]
         self.tabcap_add_players = new_settings["tabcap_add_players"]
+        self.tabcap_group_by_teams = new_settings["tabcap_group_by_teams"]
         self.tabcap_store_captures = new_settings["tabcap_store_captures"]
         self.autowho = new_settings["autowho"]
         self.autowho_delay = new_settings["autowho_delay"]
@@ -426,6 +431,10 @@ def fill_missing_settings(
         incomplete_settings, "tabcap_add_players", settings_updated, default=True
     )
 
+    tabcap_group_by_teams, settings_updated = get_boolean_setting(
+        incomplete_settings, "tabcap_group_by_teams", settings_updated, default=True
+    )
+
     tabcap_store_captures, settings_updated = get_boolean_setting(
         incomplete_settings, "tabcap_store_captures", settings_updated, default=True
     )
@@ -521,6 +530,7 @@ def fill_missing_settings(
         "show_on_tab_keybind": show_on_tab_keybind,
         "tabcap_enabled": tabcap_enabled,
         "tabcap_add_players": tabcap_add_players,
+        "tabcap_group_by_teams": tabcap_group_by_teams,
         "tabcap_store_captures": tabcap_store_captures,
         "autowho": autowho,
         "autowho_delay": autowho_delay,

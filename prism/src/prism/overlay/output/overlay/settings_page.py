@@ -771,6 +771,7 @@ class PlayerListSettings:
 
     tabcap_enabled: bool
     tabcap_add_players: bool
+    tabcap_group_by_teams: bool
     tabcap_store_captures: bool
 
 
@@ -817,6 +818,21 @@ class PlayerListSection:  # pragma: nocover
             self.tabcap_add_players_toggle.button,
         )
 
+        tabcap_group_by_teams_label = tk.Label(
+            self.frame,
+            text="Group players by team: ",
+            font=("Consolas", 12),
+            foreground="white",
+            background="black",
+        )
+        tabcap_group_by_teams_label.grid(row=2, column=0, sticky=tk.E)
+        self.tabcap_group_by_teams_toggle = ToggleButton(self.frame)
+        self.tabcap_group_by_teams_toggle.button.grid(row=2, column=1)
+        parent.make_widgets_scrollable(
+            tabcap_group_by_teams_label,
+            self.tabcap_group_by_teams_toggle.button,
+        )
+
         tabcap_store_captures_label = tk.Label(
             self.frame,
             text="Keep screenshots for 30 days:\n*Local only, max 2 GB*",
@@ -853,12 +869,14 @@ class PlayerListSection:  # pragma: nocover
         state: Literal["normal", "disabled"] = tk.NORMAL if enabled else tk.DISABLED
         cursor: Literal["hand2", "arrow"] = "hand2" if enabled else "arrow"
         self.tabcap_add_players_toggle.button.config(state=state, cursor=cursor)
+        self.tabcap_group_by_teams_toggle.button.config(state=state, cursor=cursor)
         self.tabcap_store_captures_toggle.button.config(state=state, cursor=cursor)
 
     def set(self, settings: PlayerListSettings) -> None:
         """Set the state of this section"""
         self.tabcap_enabled_toggle.set(settings.tabcap_enabled)
         self.tabcap_add_players_toggle.set(settings.tabcap_add_players)
+        self.tabcap_group_by_teams_toggle.set(settings.tabcap_group_by_teams)
         self.tabcap_store_captures_toggle.set(settings.tabcap_store_captures)
 
     def get(self) -> PlayerListSettings:
@@ -866,6 +884,7 @@ class PlayerListSection:  # pragma: nocover
         return PlayerListSettings(
             tabcap_enabled=self.tabcap_enabled_toggle.enabled,
             tabcap_add_players=self.tabcap_add_players_toggle.enabled,
+            tabcap_group_by_teams=self.tabcap_group_by_teams_toggle.enabled,
             tabcap_store_captures=self.tabcap_store_captures_toggle.enabled,
         )
 
@@ -1856,6 +1875,7 @@ class SettingsPage:  # pragma: nocover
                 PlayerListSettings(
                     tabcap_enabled=settings.tabcap_enabled,
                     tabcap_add_players=settings.tabcap_add_players,
+                    tabcap_group_by_teams=settings.tabcap_group_by_teams,
                     tabcap_store_captures=settings.tabcap_store_captures,
                 )
             )
@@ -1950,6 +1970,7 @@ class SettingsPage:  # pragma: nocover
             show_on_tab_keybind=general_settings.show_on_tab_keybind.to_dict(),
             tabcap_enabled=player_list_settings.tabcap_enabled,
             tabcap_add_players=player_list_settings.tabcap_add_players,
+            tabcap_group_by_teams=player_list_settings.tabcap_group_by_teams,
             tabcap_store_captures=player_list_settings.tabcap_store_captures,
             autowho=autowho_settings.autowho,
             autowho_delay=autowho_settings.autowho_delay,

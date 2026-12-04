@@ -477,6 +477,7 @@ def test_update_settings_everything_changed() -> None:
         ),
         tabcap_enabled=False,
         tabcap_add_players=False,
+        tabcap_group_by_teams=False,
         tabcap_store_captures=False,
         autowho=False,
         autowho_delay=4.5,
