@@ -323,6 +323,36 @@ def test_read_teams_snap_first(monkeypatch: pytest.MonkeyPatch) -> None:
     }
 
 
+def test_read_teams_timed(monkeypatch: pytest.MonkeyPatch) -> None:
+    image = Image.new("RGB", (40, 48))
+    fake_front(monkeypatch, ["① Alpha_1 20", "② Bravo_23 20", "② Charli 9"])
+    result = read.read_teams_timed(image, ["Charlie"])
+    assert result.teams == read.read_teams(image, ["Charlie"])
+    assert result.finder == "grid"
+    assert result.tab_found
+    assert result.rows == [
+        RowRead("① Alpha_1 20", 0, 4),
+        RowRead("② Bravo_23 20", 0, 16),
+        RowRead("② Charli 9", 0, 28),
+    ]
+    assert set(result.timing_ms) == {
+        "convert",
+        "front",
+        "regions",
+        "model",
+        "policy_snap",
+    }
+    assert all(t >= 0 for t in result.timing_ms.values())
+
+
+def test_read_teams_timed_no_tab(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_front(monkeypatch, [], tab=False)
+    result = read.read_teams_timed(Image.new("RGB", (40, 48)), ["Charlie"])
+    assert result.teams == {}
+    assert not result.tab_found
+    assert result.rows == []
+
+
 def test_read_teams_gate(monkeypatch: pytest.MonkeyPatch) -> None:
     image = Image.new("RGB", (40, 48))
     fake_front(monkeypatch, ["① Alpha_1 20", "② Bravo_23"])
