@@ -75,6 +75,40 @@ def test_bedwars_duel_transitions(
     assert transition(before) == after
 
 
+@pytest.mark.parametrize(
+    "before, after",
+    (
+        (create_state(), create_state(lobby_players={OWN_USERNAME}, in_queue=True)),
+        (
+            create_state(out_of_sync=True),
+            create_state(lobby_players={OWN_USERNAME}, in_queue=True, out_of_sync=True),
+        ),
+        # Requeue from a game you were eliminated from: no end line, so leave it
+        (
+            create_state(
+                lobby_players={"Player1"},
+                alive_players=set(),
+                last_game_start=1,
+                bedwars_duel="regular",
+                out_of_sync=True,
+            ),
+            create_state(lobby_players={OWN_USERNAME}, in_queue=True),
+        ),
+        # The old game's lobby is cleared, also when it looks clean
+        (
+            create_state(lobby_players={"Player1"}, last_game_start=1),
+            create_state(lobby_players={OWN_USERNAME}, in_queue=True),
+        ),
+        (
+            create_state(lobby_players={"Player1"}),
+            create_state(lobby_players={"Player1", OWN_USERNAME}, in_queue=True),
+        ),
+    ),
+)
+def test_join_queue(before: OverlayState, after: OverlayState) -> None:
+    assert before.join_queue() == after
+
+
 def test_join_queue_in_queue() -> None:
     # We avoid this case by checking in_queue before calling join_queue
     state = create_state(in_queue=True)

@@ -48,7 +48,9 @@ class OverlayState:
 
     def join_queue(self) -> Self:
         """
-        Join a queue by setting in_queue = True
+        Join a queue by setting in_queue = True, and leave any game
+
+        A game has no end line when you queue again after you are eliminated.
 
         NOTE: Can modify the lobby, so call this before making any changes.
               Callers must also return redraw=True for this reason.
@@ -56,7 +58,10 @@ class OverlayState:
         if self.in_queue:
             return self
 
-        if self.lobby_players != self.alive_players:
+        if self.in_game:
+            logger.info("Joining a new queue from a game. Leaving it")
+            new_state = self.clear_lobby().leave_game().set_out_of_sync(False)
+        elif self.lobby_players != self.alive_players:
             # This is a new queue and we have dirty state from a previous game
             # Clear the lobby
             logger.info("Joining a new queue and clearing the lobby due to dirty state")
