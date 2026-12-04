@@ -439,7 +439,6 @@ class GeneralSettings:
     check_for_updates: bool
     include_patch_updates: bool
     use_included_certs: bool
-    tabcap_store_captures: bool
 
 
 class GeneralSettingSection:  # pragma: nocover
@@ -583,27 +582,6 @@ class GeneralSettingSection:  # pragma: nocover
             self.use_included_certs_toggle.button,
         )
 
-        tabcap_store_captures_label = tk.Label(
-            self.frame,
-            text="Store tab screenshots:\n*Local only, max 2 GB*",
-            font=("Consolas", 10),
-            foreground="white",
-            background="black",
-        )
-        tabcap_store_captures_label.grid(row=8, column=0, sticky=tk.E)
-        self.tabcap_store_captures_toggle = ToggleButton(self.frame)
-        self.tabcap_store_captures_toggle.button.grid(row=8, column=1)
-        parent.make_widgets_scrollable(
-            tabcap_store_captures_label,
-            self.tabcap_store_captures_toggle.button,
-        )
-
-        # No captures on macOS, Wayland, or with no display
-        if not capture_supported():
-            self.tabcap_store_captures_toggle.button.config(
-                state=tk.DISABLED, cursor="arrow"
-            )
-
         if sys.platform == "darwin":
             self.show_on_tab_toggle.button.config(state=tk.DISABLED, cursor="arrow")
             self.show_on_tab_keybind_selector.button.config(
@@ -630,7 +608,6 @@ class GeneralSettingSection:  # pragma: nocover
         self.check_for_updates_toggle.set(settings.check_for_updates)
         self.include_patch_updates_toggle.set(settings.include_patch_updates)
         self.use_included_certs_toggle.set(settings.use_included_certs)
-        self.tabcap_store_captures_toggle.set(settings.tabcap_store_captures)
 
     def get(self) -> GeneralSettings:
         """Get the state of this section"""
@@ -643,7 +620,6 @@ class GeneralSettingSection:  # pragma: nocover
             check_for_updates=self.check_for_updates_toggle.enabled,
             include_patch_updates=self.include_patch_updates_toggle.enabled,
             use_included_certs=self.use_included_certs_toggle.enabled,
-            tabcap_store_captures=self.tabcap_store_captures_toggle.enabled,
         )
 
 
@@ -794,10 +770,13 @@ class PlayerListSettings:
     """Settings for the PlayerListSection"""
 
     tabcap_enabled: bool
+    tabcap_store_captures: bool
 
 
 class PlayerListSection:  # pragma: nocover
     def __init__(self, parent: "SettingsPage") -> None:
+        self.supported = capture_supported()
+
         self.frame = parent.make_section(
             "Read the player list",
             "Read the player list from a screenshot when you press the show on tab "
@@ -813,16 +792,34 @@ class PlayerListSection:  # pragma: nocover
             background="black",
         )
         tabcap_enabled_label.grid(row=0, column=0, sticky=tk.E)
-        self.tabcap_enabled_toggle = ToggleButton(self.frame)
+        self.tabcap_enabled_toggle = ToggleButton(
+            self.frame, toggle_callback=self._enable_buttons
+        )
         self.tabcap_enabled_toggle.button.grid(row=0, column=1)
         parent.make_widgets_scrollable(
             tabcap_enabled_label,
             self.tabcap_enabled_toggle.button,
         )
 
+        tabcap_store_captures_label = tk.Label(
+            self.frame,
+            text="Keep screenshots for 30 days:\n*Local only, max 2 GB*",
+            font=("Consolas", 10),
+            foreground="white",
+            background="black",
+        )
+        tabcap_store_captures_label.grid(row=1, column=0, sticky=tk.E)
+        self.tabcap_store_captures_toggle = ToggleButton(self.frame)
+        self.tabcap_store_captures_toggle.button.grid(row=1, column=1)
+        parent.make_widgets_scrollable(
+            tabcap_store_captures_label,
+            self.tabcap_store_captures_toggle.button,
+        )
+
         # No captures on macOS, Wayland, or with no display
-        if not capture_supported():
+        if not self.supported:
             self.tabcap_enabled_toggle.button.config(state=tk.DISABLED, cursor="arrow")
+            self._enable_buttons(False)
 
             not_supported_label = tk.Label(
                 self.frame,
@@ -834,14 +831,23 @@ class PlayerListSection:  # pragma: nocover
             not_supported_label.grid(row=10, column=0, columnspan=2)
             parent.make_widgets_scrollable(not_supported_label)
 
+    def _enable_buttons(self, enabled: bool) -> None:
+        """Enable the sub-settings if the parent is on and capture works here"""
+        enabled = enabled and self.supported
+        state: Literal["normal", "disabled"] = tk.NORMAL if enabled else tk.DISABLED
+        cursor: Literal["hand2", "arrow"] = "hand2" if enabled else "arrow"
+        self.tabcap_store_captures_toggle.button.config(state=state, cursor=cursor)
+
     def set(self, settings: PlayerListSettings) -> None:
         """Set the state of this section"""
         self.tabcap_enabled_toggle.set(settings.tabcap_enabled)
+        self.tabcap_store_captures_toggle.set(settings.tabcap_store_captures)
 
     def get(self) -> PlayerListSettings:
         """Get the state of this section"""
         return PlayerListSettings(
             tabcap_enabled=self.tabcap_enabled_toggle.enabled,
+            tabcap_store_captures=self.tabcap_store_captures_toggle.enabled,
         )
 
 
@@ -1818,7 +1824,6 @@ class SettingsPage:  # pragma: nocover
                     check_for_updates=settings.check_for_updates,
                     include_patch_updates=settings.include_patch_updates,
                     use_included_certs=settings.use_included_certs,
-                    tabcap_store_captures=settings.tabcap_store_captures,
                 )
             )
             self.autowho_section.set(
@@ -1829,7 +1834,10 @@ class SettingsPage:  # pragma: nocover
                 )
             )
             self.player_list_section.set(
-                PlayerListSettings(tabcap_enabled=settings.tabcap_enabled)
+                PlayerListSettings(
+                    tabcap_enabled=settings.tabcap_enabled,
+                    tabcap_store_captures=settings.tabcap_store_captures,
+                )
             )
             self.performance_section.set(
                 PerformanceSettings(stats_thread_count=settings.stats_thread_count)
@@ -1921,7 +1929,7 @@ class SettingsPage:  # pragma: nocover
             show_on_tab=general_settings.show_on_tab,
             show_on_tab_keybind=general_settings.show_on_tab_keybind.to_dict(),
             tabcap_enabled=player_list_settings.tabcap_enabled,
-            tabcap_store_captures=general_settings.tabcap_store_captures,
+            tabcap_store_captures=player_list_settings.tabcap_store_captures,
             autowho=autowho_settings.autowho,
             autowho_delay=autowho_settings.autowho_delay,
             chat_hotkey=autowho_settings.chat_hotkey.to_dict(),
