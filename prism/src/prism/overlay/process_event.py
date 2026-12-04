@@ -12,6 +12,33 @@ from prism.overlay.state import OverlayState
 logger = logging.getLogger(__name__)
 
 
+# Late players of the game itself can join 0-1 s after the start line.
+# NOTE: During fast_forward_state the time in game is ~0, so a requeue is missed.
+MIN_SECONDS_IN_GAME_TO_REQUEUE = 10
+
+
+def join_new_queue(
+    controller: OverlayController, state: OverlayState
+) -> tuple[OverlayState, bool]:
+    """Join a new queue from a lobby join/leave. Return the state and redraw"""
+    time_in_game = state.time_in_game
+    if time_in_game is not None:
+        if time_in_game < MIN_SECONDS_IN_GAME_TO_REQUEUE:
+            logger.info("Ignoring a lobby join/leave right after the game start")
+            return state, False
+
+        # Requeue from a game you were eliminated from: the game has no end line
+        if state.bedwars_duel is None:
+            bedwars_game_ended(controller)
+        if controller.ready:
+            controller.autowho_event.clear()
+
+    # Reset the users preference for showing the overlay
+    controller.wants_shown = None
+    # join_queue may change the lobby -> redraw
+    return state.join_queue(), True
+
+
 def process_event(
     controller: OverlayController, event: Event
 ) -> tuple[OverlayState, bool]:
@@ -109,7 +136,7 @@ def process_event(
         # out of sync warning for an entire game
         # Also: We set the entire lobby, and not just the alive players here to avoid
         # issues where you type /who at the start of a new queue, when the overlay
-        # hasn't realized you're not still in a game
+        # missed that you left the game (e.g. a requeue during fast_forward_state)
         return state.set_out_of_sync(False).set_lobby(event.usernames), True
 
     if event.event_type is EventType.LOBBY_JOIN:
@@ -122,10 +149,7 @@ def process_event(
             # Performance optimization to not have to redraw
             return state, False
 
-        # This is a new queue - reset the users preference for showing the overlay
-        controller.wants_shown = None
-        # join_queue may change the lobby -> redraw
-        return state.join_queue(), True
+        return join_new_queue(controller, state)
 
     if event.event_type is EventType.LOBBY_LEAVE:
         # Someone left the lobby -> Remove them from the lobby
@@ -135,10 +159,7 @@ def process_event(
             # Performance optimization to not have to redraw
             return state, False
 
-        # This is a new queue - reset the users preference for showing the overlay
-        controller.wants_shown = None
-        # join_queue may change the lobby -> redraw
-        return state.join_queue(), True
+        return join_new_queue(controller, state)
 
     if event.event_type is EventType.PARTY_DETACH:
         # Leaving the party -> remove all but yourself from the party
