@@ -32,10 +32,7 @@ def split_logline(line: str) -> tuple[str, str, str] | None:
     if not matches:
         return None
     start, _, prefix = min(matches)
-    message = line[start + len(prefix) :].rstrip()
-    if not message:
-        return None
-    return line[:start], prefix, message
+    return line[:start], prefix, line[start + len(prefix) :].rstrip()
 
 
 def message_regex(message: str) -> re.Pattern[str]:
@@ -83,12 +80,13 @@ def extract_candidates(source: str) -> list[Candidate]:
             and id(node) not in in_fstring
         ):
             split = split_logline(node.value)
-            if split is None:
+            # A blank message here is a prefix constant, e.g. CHAT = "... [CHAT] "
+            if split is None or not split[2]:
                 continue
             head, chat_prefix, message = split
             prefix = head + chat_prefix
         elif isinstance(node, ast.JoinedStr):
-            if len(node.values) < 2:
+            if not node.values:
                 continue
             first, *rest = node.values
             if not isinstance(first, ast.FormattedValue):
@@ -96,10 +94,15 @@ def extract_candidates(source: str) -> list[Candidate]:
             name = ast.unparse(first.value).upper()
             if not any(word in name for word in ("CHAT", "PREFIX", "INFO")):
                 continue
-            if len(rest) == 1 and isinstance(rest[0], ast.Constant):
-                message = str(rest[0].value).rstrip()
-                if not message:
+            if not rest:
+                # A blank chat line. Other prefixes alone are not loglines
+                if "CHAT" not in name:
                     continue
+                message = ""
+            elif len(rest) == 1 and isinstance(rest[0], ast.Constant):
+                text = str(rest[0].value)
+                # Keep the spaces of a blank message: they are all it has
+                message = text.rstrip() or text
             else:
                 message = None
         else:
@@ -119,7 +122,11 @@ def rate(message: str, prefix: str | None, real: str) -> str | None:
     if split is None:
         return None
     head, real_prefix, real_message = split
-    if message == real_message:
+    if not message.strip():
+        if real != head + real_prefix + message:
+            return None
+        kind = "exact"
+    elif message == real_message:
         kind = "exact"
     elif message_regex(message).fullmatch(real_message):
         kind = "anonymized"
@@ -159,7 +166,10 @@ def check(proof: str) -> tuple[bool, str]:
     ]
     if not candidates:
         return False, f"{source_ref} BAD PROOF: no logline on this source line"
-    candidate = candidates[0]
+    # A blank candidate must not hide a logline on the same source line
+    candidate = min(
+        candidates, key=lambda c: c.message is not None and not c.message.strip()
+    )
     if candidate.message is None:
         return False, f"{source_ref} BAD PROOF: not a literal logline"
 
