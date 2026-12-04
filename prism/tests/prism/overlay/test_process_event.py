@@ -31,6 +31,7 @@ from prism.overlay.events import (
     ServerConnectEvent,
     SingleplayerStartEvent,
     StartBedwarsGameEvent,
+    TabcapReadEvent,
     WhisperCommandSetNickEvent,
 )
 from prism.overlay.process_event import (
@@ -915,6 +916,19 @@ process_event_test_cases_base: tuple[
         True,
     ),
     (
+        "tabcap read",
+        create_controller(
+            state=create_state(last_game_start=1, teams={"Player1": "red"})
+        ),
+        TabcapReadEvent(game_start=1, teams={"Player1": "blue", "Player2": "aqua"}),
+        create_controller(
+            state=create_state(
+                last_game_start=1, teams={"Player1": "blue", "Player2": "aqua"}
+            )
+        ),
+        True,
+    ),
+    (
         "requeue from a duel: bedwars stats do not change",
         create_controller(
             autowho_event_set=True,
@@ -945,6 +959,20 @@ process_event_test_cases_base: tuple[
             LobbyJoinEvent("Player4", player_count=16, player_cap=16),
             LobbyLeaveEvent("Player4"),
         )
+    ),
+    (
+        "tabcap read from an old game",
+        create_controller(state=create_state(last_game_start=2)),
+        TabcapReadEvent(game_start=1, teams={"Player1": "red"}),
+        create_controller(state=create_state(last_game_start=2)),
+        False,
+    ),
+    (
+        "tabcap read with no teams",
+        create_controller(state=create_state(last_game_start=1)),
+        TabcapReadEvent(game_start=1, teams={}),
+        create_controller(state=create_state(last_game_start=1)),
+        False,
     ),
 )
 

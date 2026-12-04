@@ -1,6 +1,6 @@
 import io
 import queue
-from collections.abc import Callable, Iterable, Set
+from collections.abc import Callable, Iterable, Mapping, Set
 from pathlib import Path, PurePath
 from typing import Any, Literal, TextIO, TypeVar, cast, overload
 
@@ -22,6 +22,7 @@ from prism.overlay.player_cache import PlayerCache
 from prism.overlay.server import Server
 from prism.overlay.settings import NickValue, Settings, fill_missing_settings
 from prism.overlay.state import BedwarsDuelState, OverlayState
+from prism.overlay.tabcap.screenshot import Team
 from prism.player import (
     Account,
     KnownPlayer,
@@ -250,6 +251,7 @@ def create_state(
     bedwars_duel: BedwarsDuelState = None,
     server: Server | None = None,
     now_func: Callable[[], float] = lambda: 0,
+    teams: Mapping[str, Team] | None = None,
 ) -> OverlayState:
     if party_members is None:
         party_members = (
@@ -274,11 +276,12 @@ def create_state(
         bedwars_duel=bedwars_duel,
         server=server,
         now_func=now_func,
+        teams=frozenset((teams or {}).items()),
     )
 
 
 def create_dirty_state(server: Server | None = None) -> OverlayState:
-    """State with a party, lobby, queue and game in progress"""
+    """State with a party, lobby, queue, game in progress and teams"""
     return create_state(
         party_members={OWN_USERNAME, "Player2"},
         lobby_players={OWN_USERNAME, "Player2", "Player3"},
@@ -288,6 +291,7 @@ def create_dirty_state(server: Server | None = None) -> OverlayState:
         in_queue=True,
         bedwars_duel="rush",
         server=server,
+        teams={"Player2": "red"},
     )
 
 

@@ -1,13 +1,15 @@
 import logging
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from typing import Literal, Self
 
 from prism.overlay.events import BedwarsDuelType
 from prism.overlay.server import Server, server_is_active
+from prism.overlay.tabcap.screenshot import Team
 
 logger = logging.getLogger(__name__)
+
 
 # None: not in a duel. "unknown": in a duel, the type is not known yet
 BedwarsDuelState = Literal["unknown"] | BedwarsDuelType | None
@@ -30,6 +32,9 @@ class OverlayState:
     own_username: str | None = None
     bedwars_duel: BedwarsDuelState = None
     server: Server | None = None  # None: no connect line seen
+    # Tabcap reads for this game. Use only for names in the lobby: /who wins
+    # As (name, team) pairs, so the state stays hashable
+    teams: frozenset[tuple[str, Team]] = frozenset()
     now_func: Callable[[], float] = field(default=time.monotonic, compare=False)
 
     @property
@@ -97,7 +102,9 @@ class OverlayState:
     def join_game(self) -> Self:
         """Join a bedwars game"""
         logger.info("Joining game")
-        return replace(self, last_game_start=self.now_func(), bedwars_duel=None)
+        return replace(
+            self, last_game_start=self.now_func(), bedwars_duel=None, teams=frozenset()
+        )
 
     def join_duel(self) -> Self:
         """Join a bedwars duel of unknown type"""
@@ -112,7 +119,27 @@ class OverlayState:
     def leave_game(self) -> Self:
         """Leave a bedwars game or duel"""
         logger.info("Leaving game")
-        return replace(self, last_game_start=None, bedwars_duel=None)
+        return replace(self, last_game_start=None, bedwars_duel=None, teams=frozenset())
+
+    def add_teams(self, game_start: float | None, teams: Mapping[str, Team]) -> Self:
+        """
+        Add a tabcap read from the game game_start. The newest read wins
+
+        Known limit: after /rejoin, last_game_start stays None (no start line),
+        so all reads in that game are dropped.
+        """
+        if game_start is None:
+            logger.debug("Tabcap: dropping a read from outside a game")
+            return self
+        if game_start != self.last_game_start:
+            logger.info("Tabcap: dropping a read from an old game")
+            return self
+
+        new_teams = frozenset({**dict(self.teams), **teams}.items())
+        if new_teams == self.teams:
+            return self
+
+        return replace(self, teams=new_teams)
 
     @property
     def in_game(self) -> float | None:

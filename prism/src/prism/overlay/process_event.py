@@ -75,6 +75,10 @@ def process_event(
 
         return state.set_server(server), True
 
+    if event.event_type is EventType.TABCAP_READ:
+        new_state = state.add_teams(event.game_start, event.teams)
+        return new_state, new_state is not state
+
     # All remaining events are chat events
     if not state.is_active(controller.settings.only_activate_on_hypixel):
         return state, False
