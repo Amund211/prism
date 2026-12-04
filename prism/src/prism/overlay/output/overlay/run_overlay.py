@@ -254,7 +254,9 @@ def run_overlay(
         tabcap = TabcapWorker(
             lambda: controller.state,
             store=store,
-            store_enabled=lambda: controller.settings.tabcap_store_captures,
+            store_enabled=lambda: controller.settings.tabcap_behavior(
+                capture_supported=True
+            ).store,
         )
         tabcap.start()
     else:

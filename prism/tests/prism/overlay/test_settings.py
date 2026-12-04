@@ -21,6 +21,7 @@ from prism.overlay.settings import (
     NickValue,
     Settings,
     SettingsDict,
+    TabcapBehavior,
     ValueType,
     fill_missing_settings,
     get_boolean_setting,
@@ -1039,6 +1040,57 @@ def test_sort_ascending() -> None:
 
     settings.sort_order = "username"
     assert not settings.sort_ascending
+
+
+ALL_ON = TabcapBehavior(
+    listener=True, read=True, add_players=True, group_by_teams=True, store=True
+)
+ALL_OFF = TabcapBehavior(
+    listener=False, read=False, add_players=False, group_by_teams=False, store=False
+)
+
+
+@pytest.mark.parametrize(
+    "settings_dict, capture_supported, behavior",
+    (
+        (make_settings_dict(), True, ALL_ON),
+        # Not supported: show on tab still needs the listener
+        (make_settings_dict(), False, dataclasses.replace(ALL_OFF, listener=True)),
+        (make_settings_dict(show_on_tab=False), False, ALL_OFF),
+        # Reading alone needs the listener
+        (make_settings_dict(show_on_tab=False), True, ALL_ON),
+        # Parent off: all sub-settings off
+        (
+            make_settings_dict(tabcap_enabled=False),
+            True,
+            dataclasses.replace(ALL_OFF, listener=True),
+        ),
+        (make_settings_dict(show_on_tab=False, tabcap_enabled=False), True, ALL_OFF),
+        # Each sub-setting alone
+        (
+            make_settings_dict(tabcap_add_players=False),
+            True,
+            dataclasses.replace(ALL_ON, add_players=False),
+        ),
+        (
+            make_settings_dict(tabcap_group_by_teams=False),
+            True,
+            dataclasses.replace(ALL_ON, group_by_teams=False),
+        ),
+        (
+            make_settings_dict(tabcap_store_captures=False),
+            True,
+            dataclasses.replace(ALL_ON, store=False),
+        ),
+    ),
+)
+def test_tabcap_behavior(
+    settings_dict: SettingsDict, capture_supported: bool, behavior: TabcapBehavior
+) -> None:
+    settings = Settings.from_dict(
+        settings_dict, write_settings_file_utf8=lambda: io.StringIO()
+    )
+    assert settings.tabcap_behavior(capture_supported=capture_supported) == behavior
 
 
 def test_update_settings() -> None:

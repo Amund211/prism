@@ -82,6 +82,17 @@ class SettingsDict(TypedDict):
     greatest_version: str
 
 
+@dataclass(frozen=True, slots=True)
+class TabcapBehavior:
+    """What tabcap does, from the settings and the platform"""
+
+    listener: bool
+    read: bool
+    add_players: bool
+    group_by_teams: bool
+    store: bool
+
+
 @dataclass
 class Settings:
     """Class holding user settings for the application"""
@@ -132,6 +143,17 @@ class Settings:
     def sort_ascending(self) -> bool:
         """Return True if the sort order is ascending for the current sort column"""
         return self.rating_configs.sort_ascending_for(self.sort_order)
+
+    def tabcap_behavior(self, *, capture_supported: bool) -> TabcapBehavior:
+        """Sub-settings apply only when the player list is read"""
+        read = self.tabcap_enabled and capture_supported
+        return TabcapBehavior(
+            listener=self.show_on_tab or read,
+            read=read,
+            add_players=read and self.tabcap_add_players,
+            group_by_teams=read and self.tabcap_group_by_teams,
+            store=read and self.tabcap_store_captures,
+        )
 
     @classmethod
     def from_dict(

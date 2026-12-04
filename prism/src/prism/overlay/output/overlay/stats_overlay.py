@@ -14,6 +14,7 @@ from prism.overlay.output.overlay.set_nickname_page import SetNicknamePage
 from prism.overlay.output.overlay.settings_page import SettingsPage
 from prism.overlay.output.overlay.toolbar import Toolbar
 from prism.overlay.output.overlay.utils import OverlayRowData
+from prism.overlay.settings import TabcapBehavior
 from prism.overlay.visibility import Hidden, Shown, ShownUntil, Visibility
 
 if TYPE_CHECKING:  # pragma: nocover
@@ -83,9 +84,7 @@ class StatsOverlay:  # pragma: nocover
         # Set up the tab listener
         self.tab_held = False
         self.listener: "pynput.keyboard.Listener | None" = None
-        if self.controller.settings.show_on_tab or (
-            self.tabcap is not None and self.controller.settings.tabcap_enabled
-        ):
+        if self.tabcap_behavior.listener:
             self.setup_tab_listener()
 
         # Update geometry and stuff, if necessary
@@ -149,7 +148,7 @@ class StatsOverlay:  # pragma: nocover
             key = normalize(pynput_key)
             if key == tab_hotkey:
                 self.tab_held = True
-                if self.tabcap is not None and self.controller.settings.tabcap_enabled:
+                if self.tabcap is not None and self.tabcap_behavior.read:
                     self.tabcap.on_tab_press()
                 if self.controller.settings.show_on_tab:
                     self.window.show()
@@ -191,6 +190,13 @@ class StatsOverlay:  # pragma: nocover
         # The release of a held key is lost with the listener
         if self.tabcap is not None:
             self.tabcap.on_tab_release()
+
+    @property
+    def tabcap_behavior(self) -> TabcapBehavior:
+        # The worker exists only where capture is supported
+        return self.controller.settings.tabcap_behavior(
+            capture_supported=self.tabcap is not None
+        )
 
     @property
     def show_on_tab_active(self) -> bool:

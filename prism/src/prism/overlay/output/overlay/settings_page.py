@@ -2025,9 +2025,7 @@ class SettingsPage:  # pragma: nocover
         # Setup/stop tab listener
         # NOTE: This happens outside of update_settings, so care must be taken if
         #       update_settings is called somewhere else to also setup/stop the listener
-        if self.controller.settings.show_on_tab or (
-            self.overlay.tabcap is not None and self.controller.settings.tabcap_enabled
-        ):
+        if self.overlay.tabcap_behavior.listener:
             self.overlay.setup_tab_listener(
                 restart=general_settings.show_on_tab_keybind != old_show_on_tab_keybind
             )
