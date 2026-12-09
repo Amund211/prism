@@ -1,6 +1,6 @@
 module github.com/Amund211/prism/flashlight
 
-go 1.27.4
+go 1.27.5
 
 require (
 	cloud.google.com/go/storage v1.71.0
