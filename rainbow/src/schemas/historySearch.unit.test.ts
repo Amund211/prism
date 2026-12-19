@@ -15,6 +15,7 @@ const historyExploreSearchSchema = makeHistoryExploreSearchSchema(() => NOW);
 describe("historyExploreSearchSchema validation", () => {
     test("no params -> all defaults", () => {
         const result = historyExploreSearchSchema.parse({});
+
         expect(result).toStrictEqual({
             uuids: [],
             start: defaultStart,
@@ -36,6 +37,7 @@ describe("historyExploreSearchSchema validation", () => {
             gamemodes: ["solo", "doubles"],
             variantSelection: "overall",
         });
+
         expect(result).toStrictEqual({
             uuids: ["069a79f4-44e5-4726-a5be-fca90e000bdf"],
             start: new Date("2025-11-10T23:00:00.000Z"),
@@ -51,6 +53,7 @@ describe("historyExploreSearchSchema validation", () => {
         const result = historyExploreSearchSchema.parse({
             uuids: "not-an-array",
         });
+
         expect(result.uuids).toStrictEqual([]);
     });
 
@@ -58,6 +61,7 @@ describe("historyExploreSearchSchema validation", () => {
         const result = historyExploreSearchSchema.parse({
             start: "invalid-date",
         });
+
         expect(result.start).toStrictEqual(defaultStart);
     });
 
@@ -65,6 +69,7 @@ describe("historyExploreSearchSchema validation", () => {
         const result = historyExploreSearchSchema.parse({
             end: "invalid-date",
         });
+
         expect(result.end).toStrictEqual(defaultEnd);
     });
 
@@ -72,6 +77,7 @@ describe("historyExploreSearchSchema validation", () => {
         const result = historyExploreSearchSchema.parse({
             limit: "invalid",
         });
+
         expect(result.limit).toBe(50);
     });
 
@@ -79,6 +85,7 @@ describe("historyExploreSearchSchema validation", () => {
         const result = historyExploreSearchSchema.parse({
             limit: 0,
         });
+
         expect(result.limit).toBe(50);
     });
 
@@ -86,6 +93,7 @@ describe("historyExploreSearchSchema validation", () => {
         const result = historyExploreSearchSchema.parse({
             limit: 100,
         });
+
         expect(result.limit).toBe(50);
     });
 
@@ -93,6 +101,7 @@ describe("historyExploreSearchSchema validation", () => {
         const result = historyExploreSearchSchema.parse({
             limit: 25,
         });
+
         expect(result.limit).toBe(25);
     });
 
@@ -100,6 +109,7 @@ describe("historyExploreSearchSchema validation", () => {
         const result = historyExploreSearchSchema.parse({
             stats: "invalid",
         });
+
         expect(result.stats).toStrictEqual(["fkdr"]);
     });
 
@@ -107,6 +117,7 @@ describe("historyExploreSearchSchema validation", () => {
         const result = historyExploreSearchSchema.parse({
             stats: ["invalid1", "invalid2"],
         });
+
         expect(result.stats).toStrictEqual(["fkdr"]);
     });
 
@@ -114,6 +125,7 @@ describe("historyExploreSearchSchema validation", () => {
         const result = historyExploreSearchSchema.parse({
             gamemodes: "invalid",
         });
+
         expect(result.gamemodes).toStrictEqual(["overall"]);
     });
 
@@ -121,6 +133,7 @@ describe("historyExploreSearchSchema validation", () => {
         const result = historyExploreSearchSchema.parse({
             gamemodes: ["invalid1", "invalid2"],
         });
+
         expect(result.gamemodes).toStrictEqual(["overall"]);
     });
 
@@ -128,6 +141,7 @@ describe("historyExploreSearchSchema validation", () => {
         const result = historyExploreSearchSchema.parse({
             variantSelection: "invalid",
         });
+
         expect(result.variantSelection).toBe("session");
     });
 
@@ -173,6 +187,7 @@ describe("historyExploreSearchSchema validation", () => {
         const result = historyExploreSearchSchema.parse({
             uuids,
         });
+
         expect(result.uuids).toStrictEqual(uuids);
     });
 
@@ -180,6 +195,7 @@ describe("historyExploreSearchSchema validation", () => {
         const result = historyExploreSearchSchema.parse({
             stats: [...ALL_STAT_KEYS],
         });
+
         expect(result.stats).toStrictEqual([...ALL_STAT_KEYS]);
     });
 
@@ -187,6 +203,7 @@ describe("historyExploreSearchSchema validation", () => {
         const result = historyExploreSearchSchema.parse({
             gamemodes: [...ALL_GAMEMODE_KEYS],
         });
+
         expect(result.gamemodes).toStrictEqual([...ALL_GAMEMODE_KEYS]);
     });
 
@@ -200,6 +217,7 @@ describe("historyExploreSearchSchema validation", () => {
             gamemodes: "invalid",
             variantSelection: "both",
         });
+
         expect(result).toStrictEqual({
             uuids: ["069a79f4-44e5-4726-a5be-fca90e000bdf"], // Valid
             start: defaultStart, // Invalid, fallback to default
@@ -217,6 +235,7 @@ describe("historyExploreSearchSchema validation", () => {
             stats: [],
             gamemodes: [],
         });
+
         expect(result.uuids).toStrictEqual([]);
         expect(result.stats).toStrictEqual([]);
         expect(result.gamemodes).toStrictEqual([]);
@@ -227,6 +246,7 @@ describe("historyExploreSearchSchema validation", () => {
             const result = historyExploreSearchSchema.parse({
                 variantSelection: variant,
             });
+
             expect(result.variantSelection).toBe(variant);
         }
     });

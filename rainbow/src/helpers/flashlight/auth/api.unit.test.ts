@@ -99,6 +99,7 @@ describe(anonymousLogin, () => {
         await login();
 
         const [, init] = fetchMock.mock.calls[0] ?? [];
+
         expect(init?.body).toBe(
             JSON.stringify({
                 userId: "rnb_test",
@@ -124,6 +125,7 @@ describe(refreshSession, () => {
         });
 
         const [url, init] = fetchMock.mock.calls[0] ?? [];
+
         expect(url).toStrictEqual(expect.stringContaining("/v1/auth/refresh"));
         expect(new Headers(init?.headers).get("Authorization")).toBe(
             `Bearer ${stale.sessionId}`,
@@ -198,6 +200,7 @@ describe(exchangeMicrosoftResult, () => {
         });
 
         const [url, init] = fetchMock.mock.calls[0] ?? [];
+
         expect(url).toStrictEqual(
             expect.stringContaining("/v1/auth/microsoft/exchange"),
         );
@@ -256,6 +259,7 @@ describe(recoverSession, () => {
         });
 
         const [url, init] = fetchMock.mock.calls[0] ?? [];
+
         expect(url).toStrictEqual(expect.stringContaining("/v1/auth/recover"));
         expect(init?.method).toBe("POST");
         expect(init?.credentials).toBe("include");
@@ -283,6 +287,7 @@ describe(logout, () => {
         await expect(logout()).resolves.toBeUndefined();
 
         const [url, init] = fetchMock.mock.calls[0] ?? [];
+
         expect(url).toStrictEqual(expect.stringContaining("/v1/auth/logout"));
         expect(init?.method).toBe("POST");
         expect(init?.credentials).toBe("include");

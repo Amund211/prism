@@ -136,7 +136,9 @@ describe("Layout - Mobile navigation", () => {
         screen: Awaited<ReturnType<typeof renderAppRoute>>["screen"],
     ) => {
         const menuButton = screen.getByLabelText("Open toolbar menu");
+
         await expect.element(menuButton).toBeInTheDocument();
+
         await menuButton.click();
     };
 
@@ -205,6 +207,7 @@ describe("Layout - Mobile navigation", () => {
 
         for (const [name, href] of items) {
             const element = screen.getByRole("menuitem", { name }).element();
+
             expect(element.tagName, `${name} should render an anchor`).toBe("A");
             expect(element.getAttribute("href"), `href of ${name}`).toMatch(
                 new RegExp(`^${href}(\\?|$)`),
@@ -223,7 +226,9 @@ describe("Layout - Mobile navigation", () => {
             await openBurgerMenu(screen);
 
             const about = screen.getByRole("menuitem", { name: "About" });
+
             await expect.element(about).toBeInTheDocument();
+
             about.element().focus();
 
             await userEvent.keyboard(key);
@@ -457,7 +462,9 @@ describe("Layout - mobile navigation links include current user", () => {
         const { screen } = await renderAppRoute("/about");
 
         const menuButton = screen.getByLabelText("Open toolbar menu");
+
         await expect.element(menuButton).toBeInTheDocument();
+
         await menuButton.click();
 
         await expect

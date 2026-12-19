@@ -257,6 +257,7 @@ describe("Wrapped detail page", () => {
         const searchInput = screen.getByRole("combobox", {
             name: "Search players",
         });
+
         await expect.element(searchInput).toBeInTheDocument();
 
         await searchInput.fill(USERS.player2.username);

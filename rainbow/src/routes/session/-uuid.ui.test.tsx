@@ -154,7 +154,9 @@ describe("Session detail page", () => {
 
             // Click the time interval picker button
             const pickerButton = screen.getByText("Current interval");
+
             await expect.element(pickerButton).toBeInTheDocument();
+
             await pickerButton.click();
 
             // Click "Last X days" menu item
@@ -245,6 +247,7 @@ describe("Session detail page", () => {
         const searchInput = screen.getByRole("combobox", {
             name: "Search players",
         });
+
         await expect.element(searchInput).toBeInTheDocument();
 
         await searchInput.fill(USERS.player2.username);
@@ -263,6 +266,7 @@ describe("Session detail page", () => {
             const searchInput = screen.getByRole("combobox", {
                 name: "Search players",
             });
+
             await expect.element(searchInput).toBeInTheDocument();
 
             await searchInput.fill(USERS.player2.username);
@@ -308,6 +312,7 @@ describe("Session detail page", () => {
         const { screen } = await renderAppRoute(sessionUrl);
 
         const statSelect = screen.getByLabelText("Stat", { exact: true });
+
         await expect.element(statSelect).toBeInTheDocument();
 
         // Open the select dropdown and click "Kills"
@@ -323,6 +328,7 @@ describe("Session detail page", () => {
         const { screen } = await renderAppRoute(sessionUrl);
 
         const gamemodeSelect = screen.getByLabelText("Gamemode");
+
         await expect.element(gamemodeSelect).toBeInTheDocument();
 
         // Open the select dropdown and click "Solo"

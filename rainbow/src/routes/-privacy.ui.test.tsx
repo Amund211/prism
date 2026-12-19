@@ -69,6 +69,7 @@ describe("Privacy page", () => {
         const { screen } = await renderAppRoute("/privacy");
 
         const link = screen.getByRole("link", { name: "terms of service" });
+
         await expect.element(link).toBeInTheDocument();
         await expect.element(link).toHaveAttribute("href", "/terms");
     });

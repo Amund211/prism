@@ -47,6 +47,7 @@ describe("Home page", () => {
         const { screen } = await renderAppRoute("/");
 
         const downloadLink = screen.getByRole("link", { name: "Download" });
+
         await expect.element(downloadLink).toBeInTheDocument();
 
         await downloadLink.click();
@@ -58,6 +59,7 @@ describe("Home page", () => {
         const { screen } = await renderAppRoute("/");
 
         const closeButton = screen.getByRole("button", { name: "Close" });
+
         await expect.element(closeButton).toBeInTheDocument();
 
         await closeButton.click();
@@ -88,6 +90,7 @@ describe("Home page", () => {
         const searchInput = screen.getByRole("combobox", {
             name: "Search players",
         });
+
         await expect.element(searchInput).toBeInTheDocument();
 
         await searchInput.fill(USERS.player1.username);
@@ -120,6 +123,7 @@ describe("Home page", () => {
             .toBe(`/session/${USERS.player1.uuid}`);
 
         const search = new URLSearchParams(globalThis.location.search);
+
         expect(search.get("gamemode")).toBe("overall");
         expect(search.get("stat")).toBe("fkdr");
         expect(search.get("variantSelection")).toBe("both");
@@ -172,6 +176,7 @@ describe("Home page", () => {
         const searchInput = screen.getByRole("combobox", {
             name: "Search players",
         });
+
         await expect.element(searchInput).toBeInTheDocument();
 
         // Type an unknown username and submit
@@ -267,6 +272,7 @@ describe("Home page", () => {
                 .toBe(`/session/${USERS.player1.uuid}`);
 
             const search = new URLSearchParams(globalThis.location.search);
+
             expect(search.get("gamemode")).toBe("overall");
             expect(search.get("stat")).toBe("fkdr");
             expect(search.get("timeIntervalDefinition")).toBe(
@@ -315,6 +321,7 @@ describe("Home page", () => {
                 );
 
                 await expect.element(deleteButtonIcon).toBeInTheDocument();
+
                 await deleteButtonIcon.click();
 
                 await expect
@@ -323,6 +330,7 @@ describe("Home page", () => {
                 await expect.element(deleteButtonIcon).not.toBeInTheDocument();
 
                 const stored = localStorage.getItem("playerVisits");
+
                 expect(stored).toBe("{}");
             },
         );
@@ -409,6 +417,7 @@ describe("Home page", () => {
                 await userEvent.keyboard("{ArrowDown}");
 
                 const option = screen.getByText(USERS.player1.username);
+
                 await expect.element(option).toBeInTheDocument();
 
                 await option.click();
@@ -505,6 +514,7 @@ describe("Home page", () => {
                     const previousId = option?.id;
                     // oxlint-disable-next-line eslint/no-await-in-loop
                     await userEvent.keyboard("{ArrowDown}");
+
                     // oxlint-disable-next-line eslint/no-await-in-loop
                     await expect
                         .poll(() => highlightedOption()?.id)
@@ -516,6 +526,7 @@ describe("Home page", () => {
                 const highlightedUser = users.find(
                     (user) => user.username === highlightedName,
                 );
+
                 expect(highlightedUser).toBeDefined();
 
                 // Selecting the scrolled-in option with the keyboard navigates,

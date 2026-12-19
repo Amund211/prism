@@ -21,6 +21,7 @@ describe("sessionSearchSchema validation", () => {
     test("no params -> all defaults", () => {
         const result = sessionSearchSchema.parse({});
         const expectedDefault = expectedTrackingStart;
+
         expect(result).toStrictEqual({
             gamemode: "overall",
             stat: "fkdr",
@@ -47,6 +48,7 @@ describe("sessionSearchSchema validation", () => {
             },
             trackingStart: "2020-01-01T00:00:00.000Z",
         });
+
         expect(result).toStrictEqual({
             gamemode: "solo",
             stat: "wins",
@@ -65,6 +67,7 @@ describe("sessionSearchSchema validation", () => {
         const result = sessionSearchSchema.parse({
             gamemode: "invalid",
         });
+
         expect(result.gamemode).toBe("overall");
     });
 
@@ -72,6 +75,7 @@ describe("sessionSearchSchema validation", () => {
         const result = sessionSearchSchema.parse({
             stat: "invalid",
         });
+
         expect(result.stat).toBe("fkdr");
     });
 
@@ -79,6 +83,7 @@ describe("sessionSearchSchema validation", () => {
         const result = sessionSearchSchema.parse({
             variantSelection: "invalid",
         });
+
         expect(result.variantSelection).toBe("both");
     });
 
@@ -86,6 +91,7 @@ describe("sessionSearchSchema validation", () => {
         const result = sessionSearchSchema.parse({
             sessionTableMode: "invalid",
         });
+
         expect(result.sessionTableMode).toBe("total");
     });
 
@@ -93,6 +99,7 @@ describe("sessionSearchSchema validation", () => {
         const result = sessionSearchSchema.parse({
             showExtrapolatedSessions: "invalid",
         });
+
         expect(result.showExtrapolatedSessions).toBe(false);
     });
 
@@ -100,6 +107,7 @@ describe("sessionSearchSchema validation", () => {
         const result = sessionSearchSchema.parse({
             timeIntervalDefinition: "invalid",
         });
+
         expect(result.timeIntervalDefinition).toStrictEqual({
             type: "contained",
         });
@@ -110,11 +118,13 @@ describe("sessionSearchSchema validation", () => {
             trackingStart: "invalid",
         });
         const expectedDefault = expectedTrackingStart;
+
         expect(result.trackingStart).toStrictEqual(expectedDefault);
     });
 
     test("default trackingStart is the start of day one year before now", () => {
         const result = sessionSearchSchema.parse({});
+
         expect(result.trackingStart).toStrictEqual(expectedTrackingStart);
     });
 
@@ -148,11 +158,14 @@ describe("sessionSearchSchema validation", () => {
                 date: "2024-06-15",
             },
         });
+
         expect(result.timeIntervalDefinition.type).toBe("contained");
+
         const { date: containedDate } = result.timeIntervalDefinition;
         if (containedDate === undefined) {
             expect.unreachable("date should be defined");
         }
+
         expect(containedDate).toBeInstanceOf(Date);
         expect(containedDate.getFullYear()).toBe(2024);
         expect(containedDate.getMonth()).toBe(5);
@@ -165,11 +178,14 @@ describe("sessionSearchSchema validation", () => {
                 date: "2024-12-25",
             },
         });
+
         expect(result.timeIntervalDefinition.type).toBe("until");
+
         const { date: untilDate } = result.timeIntervalDefinition;
         if (untilDate === undefined) {
             expect.unreachable("date should be defined");
         }
+
         expect(untilDate).toBeInstanceOf(Date);
         expect(untilDate.getFullYear()).toBe(2024);
         expect(untilDate.getMonth()).toBe(11);
@@ -182,6 +198,7 @@ describe("sessionSearchSchema validation", () => {
                 date: "invalid-date",
             },
         });
+
         expect(result.timeIntervalDefinition.type).toBe("contained");
         expect(result.timeIntervalDefinition.date).toBeUndefined();
     });
@@ -193,6 +210,7 @@ describe("sessionSearchSchema validation", () => {
                 date: "invalid-date",
             },
         });
+
         expect(result.timeIntervalDefinition.type).toBe("until");
         expect(result.timeIntervalDefinition.date).toBeUndefined();
     });
@@ -200,6 +218,7 @@ describe("sessionSearchSchema validation", () => {
     test("all valid gamemode values", () => {
         for (const gamemode of ALL_GAMEMODE_KEYS) {
             const result = sessionSearchSchema.parse({ gamemode });
+
             expect(result.gamemode).toBe(gamemode);
         }
     });
@@ -207,6 +226,7 @@ describe("sessionSearchSchema validation", () => {
     test("all valid stat values", () => {
         for (const stat of ALL_STAT_KEYS) {
             const result = sessionSearchSchema.parse({ stat });
+
             expect(result.stat).toBe(stat);
         }
     });
@@ -220,6 +240,7 @@ describe("sessionSearchSchema validation", () => {
             showExtrapolatedSessions: "invalid",
         });
         const expectedDefault = expectedTrackingStart;
+
         expect(result.gamemode).toBe("overall"); // fallback
         expect(result.stat).toBe("wins"); // valid
         expect(result.variantSelection).toBe("both"); // fallback

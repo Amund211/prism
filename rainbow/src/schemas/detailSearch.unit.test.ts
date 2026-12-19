@@ -12,6 +12,7 @@ describe("detailSearchSchema validation", () => {
         const result = detailSearchSchema.parse({
             date: "2025-11-03T22:59:59.999Z",
         });
+
         expect(result.date).toStrictEqual(new Date("2025-11-03T22:59:59.999Z"));
     });
 
@@ -26,11 +27,13 @@ describe("detailSearchSchema validation", () => {
 
     test("missing date -> falls back to the injected current time", () => {
         const result = detailSearchSchema.parse({});
+
         expect(result.date).toStrictEqual(NOW);
     });
 
     test("malformed date -> falls back to the injected current time", () => {
         const result = detailSearchSchema.parse({ date: "not-a-date" });
+
         expect(result.date).toStrictEqual(NOW);
     });
 });

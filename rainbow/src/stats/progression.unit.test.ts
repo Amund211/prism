@@ -253,6 +253,7 @@ describe("computeStatProgression - error cases", () => {
                 "wins",
                 "overall",
             );
+
             expect(result).toStrictEqual({
                 error: true,
                 reason: c.reason,
@@ -1224,10 +1225,12 @@ describe("computeStatProgression - stars/experience stat", () => {
 
                     // (exp gained / avg exp per star) / days
                     const expectedStarsPerDay = 6500 / 4870 / 10;
+
                     expect(progressPerDay).toBeCloseTo(expectedStarsPerDay);
 
                     // Exp remaining until 100 stars / (exp per day)
                     const expectedDaysUntilMilestone = (487_000 - 7000) / (6500 / 10);
+
                     expect(daysUntilMilestone).toBeCloseTo(expectedDaysUntilMilestone);
                 });
 
@@ -1837,6 +1840,7 @@ describe("computeStatProgression - index stat", () => {
                                     value,
                                     `${name} should be positive, got ${value.toString()}`,
                                 ).toBeGreaterThan(0);
+
                                 break;
                             }
                             case "zero": {
@@ -1844,6 +1848,7 @@ describe("computeStatProgression - index stat", () => {
                                     Math.abs(value),
                                     `${name} should be zero, got ${value.toString()}`,
                                 ).toBeLessThan(1e-6);
+
                                 break;
                             }
                             case "negative": {
@@ -1851,6 +1856,7 @@ describe("computeStatProgression - index stat", () => {
                                     value,
                                     `${name} should be negative, got ${value.toString()}`,
                                 ).toBeLessThan(0);
+
                                 break;
                             }
                             default: {
@@ -1968,12 +1974,14 @@ describe("computeStatProgression - index stat", () => {
 
                 const computedReachable = daysUntilMilestone < Infinity;
                 const expectedReachable = c.expected.daysUntilMilestone < Infinity;
+
                 expect(
                     computedReachable,
                     `Milestone reachability mismatch: expected ${
                         expectedReachable ? "reachable" : "unreachable"
                     }, got ${computedReachable ? "reachable" : "unreachable"}`,
                 ).toBe(expectedReachable);
+
                 if (expectedReachable) {
                     // If the goal is reachable, the daysUntilMilestone should be close to the expected value
                     expect(
@@ -2806,6 +2814,7 @@ describe(nextCloseMilestone, () => {
         for (const { value, stat } of samples) {
             const close = nextCloseMilestone(value, true, stat);
             const natural = nextNaturalMilestone(value, true, stat);
+
             expect(close).toBeGreaterThan(value);
             expect(close).toBeLessThanOrEqual(natural);
         }
@@ -2912,6 +2921,7 @@ describe("computeStatProgression - milestone strategy injection", () => {
                 "overall",
                 strategy,
             );
+
             expect(calls).toStrictEqual([
                 { value: 200, trendingUpward: true, stat: "wins" },
             ]);
@@ -2926,6 +2936,7 @@ describe("computeStatProgression - milestone strategy injection", () => {
                 "overall",
                 strategy,
             );
+
             expect(calls).toStrictEqual([
                 { value: 200 / 75, trendingUpward: true, stat: "fkdr" },
             ]);
@@ -2940,6 +2951,7 @@ describe("computeStatProgression - milestone strategy injection", () => {
                 "overall",
                 strategy,
             );
+
             expect(calls).toStrictEqual([
                 { value: 150 / 125, trendingUpward: false, stat: "fkdr" },
             ]);
@@ -2948,6 +2960,7 @@ describe("computeStatProgression - milestone strategy injection", () => {
         test("index", () => {
             const { strategy, calls } = makeStrategy(nextNaturalMilestone);
             computeStatProgression(indexHistory, endDate, "index", "overall", strategy);
+
             expect(calls).toStrictEqual([
                 { value: 16, trendingUpward: true, stat: "index" },
             ]);
@@ -2956,6 +2969,7 @@ describe("computeStatProgression - milestone strategy injection", () => {
         test("stars", () => {
             const { strategy, calls } = makeStrategy(nextNaturalMilestone);
             computeStatProgression(starsHistory, endDate, "stars", "overall", strategy);
+
             expect(calls).toStrictEqual([
                 { value: 4, trendingUpward: true, stat: "stars" },
             ]);
@@ -2973,6 +2987,7 @@ describe("computeStatProgression - milestone strategy injection", () => {
                 "overall",
                 strategy,
             );
+
             expect(calls).toStrictEqual([
                 { value: 200, trendingUpward: true, stat: "finalKills" },
             ]);
@@ -2991,6 +3006,7 @@ describe("computeStatProgression - milestone strategy injection", () => {
             if (result.error) {
                 expect.unreachable(result.reason);
             }
+
             expect(result.nextMilestoneValue).toBe(250);
             expect(result.daysUntilMilestone).toBe(5); // (250 - 200) / 10
             expect(result.progressPerDay).toBe(10);
@@ -3009,6 +3025,7 @@ describe("computeStatProgression - milestone strategy injection", () => {
             if (result.error) {
                 expect.unreachable(result.reason);
             }
+
             expect(result.nextMilestoneValue).toBe(2.8);
             expect(result.daysUntilMilestone).toBeCloseTo(10 / 3, 9);
             expect(result.progressPerDay).toBeCloseTo((2.8 - 200 / 75) / (10 / 3), 9);
@@ -3026,6 +3043,7 @@ describe("computeStatProgression - milestone strategy injection", () => {
             if (result.error) {
                 expect.unreachable(result.reason);
             }
+
             expect(result.nextMilestoneValue).toBe(25);
             expect(result.daysUntilMilestone).toBeCloseTo(22.5, 6);
             expect(result.progressPerDay).toBeCloseTo(0.4, 9);
@@ -3044,6 +3062,7 @@ describe("computeStatProgression - milestone strategy injection", () => {
             if (result.error) {
                 expect.unreachable(result.reason);
             }
+
             expect(result.nextMilestoneValue).toBe(50);
             expect(result.daysUntilMilestone).toBeCloseTo(
                 ((50 * PRESTIGE_EXP) / 100 - 7000) / 650,

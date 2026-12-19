@@ -275,6 +275,7 @@ describe(trailingStreak, () => {
         const segments = outcomes.map((outcome) =>
             makeSegment(outcome === null ? null : makeGame({ outcome })),
         );
+
         expect(trailingStreak(segments)).toStrictEqual(expected);
     });
 });
@@ -338,6 +339,7 @@ describe(inferredGameCount, () => {
             pit(start.overall, start.core),
             pit(end.overall, end.core),
         );
+
         expect(inferredGameCount(segment)).toBe(expected);
     });
 });
@@ -407,6 +409,7 @@ describe(aggregate, () => {
         });
 
         const result = aggregate(makeSession(start, end));
+
         // No final deaths this session -> FKDR is just the final kills.
         expect(result.fkdr).toBe(12);
         // No lifetime games yet -> lifetime ratios are their numerators (0).

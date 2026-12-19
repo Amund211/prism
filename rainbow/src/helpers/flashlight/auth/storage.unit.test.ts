@@ -200,6 +200,7 @@ describe(readSession, () => {
         const session: Session = { sessionId: STATELESS_SESSION_ID, tier: "anonymous" };
 
         expect(readSession()).toBeNull();
+
         writeSession(session);
 
         expect(readSession()).toStrictEqual(session);
@@ -244,9 +245,11 @@ describe(getSessionSnapshot, () => {
         writeSession({ sessionId: STATELESS_SESSION_ID, tier: "anonymous" });
 
         const first = getSessionSnapshot();
+
         expect(getSessionSnapshot()).toBe(first);
 
         writeSession({ sessionId: ROW_BACKED_SESSION_ID, tier: "anonymous" });
+
         expect(getSessionSnapshot()).not.toBe(first);
     });
 

@@ -320,6 +320,7 @@ describe(addExtrapolatedSessions, () => {
     for (const tc of cases) {
         test(tc.name, () => {
             const result = addExtrapolatedSessions(tc.input, tc.history);
+
             expect(result).toStrictEqual(tc.expected);
         });
     }

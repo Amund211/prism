@@ -68,6 +68,7 @@ describe(checkScreenshot, () => {
     test("rejects a file that is too large", async () => {
         const big = new Uint8Array(MAX_FILE_BYTES + 1);
         big.set(makePNG(1920, 1080, 6));
+
         await expect(checkScreenshot(file(big))).resolves.toStrictEqual({
             ok: false,
             reason: "Larger than 10 MB",
@@ -81,6 +82,7 @@ describe(checkScreenshot, () => {
             new DOMException("gone", "NotReadableError"),
         );
         vi.spyOn(unreadable, "slice").mockReturnValue(blob);
+
         await expect(checkScreenshot(unreadable)).resolves.toStrictEqual({
             ok: false,
             reason: "Could not read the file",

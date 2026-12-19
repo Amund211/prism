@@ -95,6 +95,7 @@ describe(useNow, () => {
         vi.useFakeTimers({ now: new Date(2026, 0, 31, 12, 0, 0) });
 
         const { unmount } = await renderHook(() => useNow("minute"));
+
         expect(vi.getTimerCount()).toBe(1);
 
         await unmount();

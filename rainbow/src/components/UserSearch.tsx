@@ -144,8 +144,7 @@ const useUserSearchOptions = <Multiple extends boolean = false>(
             // The listbox is virtualized (see UserSearchListbox), so renderOption
             // returns data the row component renders instead of an element: the
             // props MUI wants on the option, the content, and a stable key.
-            const { key, ...optionProps } = props;
-            void key;
+            const { key: _, ...optionProps } = props;
             // The tuple is consumed by the virtualized listbox, but MUI types
             // renderOption as returning a ReactNode. Cast to a non-Promise
             // ReactNode so the tuple is accepted without widening the return

@@ -94,8 +94,7 @@ const VirtualizedListbox = React.forwardRef<HTMLDivElement, VirtualizedListboxPr
         // MUI's listbox className must live on the scroll container (the ul that
         // List renders); the remaining props (role, aria, handlers) stay on the
         // wrapper. The listbox style is dropped because List sizes itself.
-        const { className, style, ...otherProps } = other;
-        void style;
+        const { className, style: _, ...otherProps } = other;
 
         return (
             // oxlint-disable-next-line react/jsx-props-no-spreading

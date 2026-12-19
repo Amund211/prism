@@ -42,6 +42,7 @@ describe("Session search page", () => {
         const searchInput = screen.getByRole("combobox", {
             name: "Search players",
         });
+
         await expect.element(searchInput).toBeInTheDocument();
 
         await searchInput.fill(USERS.player1.username);
@@ -61,6 +62,7 @@ describe("Session search page", () => {
         const searchInput = screen.getByRole("combobox", {
             name: "Search players",
         });
+
         await expect.element(searchInput).toBeInTheDocument();
 
         await searchInput.fill(USERS.player1.username);
@@ -77,6 +79,7 @@ describe("Session search page", () => {
         const searchInput = screen.getByRole("combobox", {
             name: "Search players",
         });
+
         await expect.element(searchInput).toBeInTheDocument();
 
         await searchInput.fill(USERS.player1.uuid);
@@ -101,6 +104,7 @@ describe("Session search page", () => {
             .toBe(`/session/${USERS.player1.uuid}`);
 
         const search = new URLSearchParams(globalThis.location.search);
+
         expect(search.get("gamemode")).toBe("overall");
         expect(search.get("stat")).toBe("fkdr");
         expect(search.get("sessionTableMode")).toBe("total");
