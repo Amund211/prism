@@ -56,7 +56,9 @@ describe("/auth/microsoft", () => {
         worker.use(
             http.post(endpoint("v1/auth/microsoft/exchange"), async ({ request }) => {
                 bodies.push(await request.json());
+
                 expect(request.credentials).toBe("include");
+
                 return HttpResponse.json(
                     makeMicrosoftSessionResponse("flsess_ms", uuid),
                 );
@@ -193,9 +195,11 @@ describe("/auth/microsoft", () => {
 
     mswTest("shows a new message when Try again cannot start", async () => {
         const { screen } = await renderAppRoute("/auth/microsoft#error=internal_error");
+
         await expect
             .element(screen.getByText("Sign-in failed. Try again later."))
             .toBeInTheDocument();
+
         vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
             throw new Error("quota");
         });

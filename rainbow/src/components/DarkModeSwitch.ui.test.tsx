@@ -63,6 +63,7 @@ describe(DarkModeSwitch, () => {
         await expect
             .element(screen.getByLabelText("Switch to dark mode", EXACT))
             .toBeVisible();
+
         await screen.getByLabelText("Switch to dark mode", EXACT).click();
 
         await expect.poll(storedMode).toBe("dark");

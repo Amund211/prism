@@ -43,6 +43,7 @@ describe("Wrapped search page", () => {
         const searchInput = screen.getByRole("combobox", {
             name: "Search players",
         });
+
         await expect.element(searchInput).toBeInTheDocument();
 
         await searchInput.fill(USERS.player1.username);
@@ -62,6 +63,7 @@ describe("Wrapped search page", () => {
         const searchInput = screen.getByRole("combobox", {
             name: "Search players",
         });
+
         await expect.element(searchInput).toBeInTheDocument();
 
         await searchInput.fill(USERS.player1.username);
@@ -86,6 +88,7 @@ describe("Wrapped search page", () => {
             .toBe(`/wrapped/${USERS.player1.uuid}`);
 
         const search = new URLSearchParams(globalThis.location.search);
+
         expect(search.get("year")).toBe(getWrappedYear().toString());
     });
 });

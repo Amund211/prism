@@ -26,22 +26,28 @@ describe("Tabcap upload page", () => {
         const { screen } = await renderAppRoute("/contribute/tabcap");
 
         const submit = screen.getByRole("button", { name: "Upload" });
+
         await expect.element(submit).toBeDisabled();
 
         // A disabled button takes no pointer events; the hover reaches its wrapper.
         await submit.hover({ force: true });
+
         await expect
             .element(screen.getByRole("tooltip"))
             .toHaveTextContent("Add at least one screenshot.");
 
         await screen.getByLabelText("Choose screenshots").upload([png("a.png")]);
+
         await expect.element(submit).toBeDisabled();
+
         await submit.hover({ force: true });
+
         await expect
             .element(screen.getByRole("tooltip"))
             .toHaveTextContent("Choose your launcher.");
 
         await fillRequiredFields(screen);
+
         await expect.element(submit).toBeEnabled();
     });
 
@@ -146,6 +152,7 @@ describe("Tabcap upload page", () => {
                 ["pending/0.png", "a.png"],
                 ["pending/1.png", "b.png"],
             ]);
+
             for (const post of posted) {
                 expect(post.authorization).toBeNull();
                 expect(post.fieldOrder.at(-1)).toBe("file");
@@ -211,7 +218,9 @@ describe("Tabcap upload page", () => {
         await screen.getByRole("button", { name: "Upload" }).click();
 
         await expect.element(picker).toBeDisabled();
+
         release?.();
+
         await expect.element(screen.getByText("stop")).toBeInTheDocument();
         await expect.element(picker).toBeEnabled();
     });
@@ -258,9 +267,11 @@ describe("Tabcap upload page", () => {
         await screen.getByLabelText("Launcher", { exact: true }).selectOptions("other");
 
         const submit = screen.getByRole("button", { name: "Upload" });
+
         await expect.element(submit).toBeDisabled();
 
         await screen.getByLabelText("Name of your launcher").fill("TLauncher");
+
         await expect.element(submit).toBeEnabled();
     });
 
@@ -278,6 +289,7 @@ describe("Tabcap upload page", () => {
             .toBeDisabled();
 
         await screen.getByRole("button", { name: "Remove photo.jpg" }).click();
+
         await expect
             .element(screen.getByText("Not a PNG file"))
             .not.toBeInTheDocument();

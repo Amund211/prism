@@ -59,6 +59,7 @@ describe(normalizeUUID, () => {
     for (const tc of cases) {
         test(tc.input, () => {
             const result = normalizeUUID(tc.input);
+
             expect(result).toBe(tc.expected);
         });
     }

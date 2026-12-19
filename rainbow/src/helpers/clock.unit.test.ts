@@ -12,6 +12,7 @@ const inTimezone = (tz: string, fn: () => void) => {
         afterAll(() => {
             vi.unstubAllEnvs();
         });
+
         fn();
     });
 };
@@ -30,6 +31,7 @@ const runCases = (
     for (const { name, at, precision, expected } of cases) {
         test(name, () => {
             const result = fn(new Date(at).getTime(), precision);
+
             expect(new Date(result).toISOString()).toBe(expected);
         });
     }

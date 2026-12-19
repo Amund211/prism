@@ -76,7 +76,9 @@ describe("Session detail page", () => {
         // `.first()` disambiguates it from the identically-labelled chart axis
         // tick, which renders later in the DOM.
         const tile = screen.getByText("G1").first();
+
         await expect.element(tile).toBeInTheDocument();
+
         await tile.click();
 
         // The expanded detail row shows a per-game stat grid whose "FINAL KILLS"
@@ -92,6 +94,7 @@ describe("Session detail page", () => {
         // individually — a solo win, a fours loss and one in a mode only
         // `overall` reflects — so it's numbered G4-6 and dotted for all three.
         const tile = screen.getByText("G4-6").first();
+
         await expect.element(tile).toBeInTheDocument();
         await expect
             .element(screen.getByLabelText("Modes played: Solo, Fours, Other"))
@@ -170,10 +173,12 @@ describe("Session detail page", () => {
             const { screen } = await renderAppRoute(detailUrl);
 
             const tile = screen.getByText("G1").first();
+
             await expect.element(tile).toBeInTheDocument();
 
             // The page itself must not scroll sideways ...
             const { documentElement } = document;
+
             await expect
                 .poll(() => documentElement.scrollWidth - documentElement.clientWidth)
                 .toBe(0);
@@ -187,6 +192,7 @@ describe("Session detail page", () => {
             ].find(
                 (element) => globalThis.getComputedStyle(element).overflowX === "auto",
             );
+
             expect(strip).toBeDefined();
             expect(strip?.scrollWidth).toBeGreaterThan(strip?.clientWidth ?? 0);
         },

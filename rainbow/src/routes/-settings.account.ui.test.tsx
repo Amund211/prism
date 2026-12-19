@@ -92,7 +92,9 @@ describe("Settings account section", () => {
                 http.get(endpoint("v1/auth/credentials"), ({ request }) => {
                     const bearer = request.headers.get("Authorization");
                     bearers.push(bearer);
+
                     expect(request.credentials).not.toBe("include");
+
                     if (bearer === "Bearer flsess_ms_stale") {
                         return new HttpResponse("unauthorized", { status: 401 });
                     }
@@ -174,6 +176,7 @@ describe("Settings account section", () => {
             const { screen } = await renderAppRoute("/settings");
 
             await screen.getByRole("button", { name: "Sign out everywhere" }).click();
+
             await expect
                 .element(
                     screen.getByText(/also signs out every Prism overlay and browser/),
@@ -240,10 +243,13 @@ describe("Settings account section", () => {
         await expect
             .element(screen.getByRole("button", { name: "Cancel" }))
             .toBeDisabled();
+
         await userEvent.keyboard("{Escape}");
+
         await expect.element(screen.getByRole("dialog")).toBeInTheDocument();
 
         released = true;
+
         await expect
             .element(screen.getByRole("button", { name: "Sign in with Microsoft" }))
             .toBeInTheDocument();
@@ -276,6 +282,7 @@ describe("Settings account section", () => {
             );
 
             const { screen } = await renderAppRoute("/settings");
+
             await expect.element(screen.getByText("Prism overlay")).toBeInTheDocument();
 
             // Another tab signed in as someone else.

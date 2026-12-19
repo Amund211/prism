@@ -148,7 +148,9 @@ describe("History Explore page", () => {
         const option = screen.getByRole("option", {
             name: new RegExp(USERS.player2.username),
         });
+
         await expect.element(option).toBeInTheDocument();
+
         await option.click();
 
         // Both players should now be present
@@ -375,7 +377,9 @@ describe("History Explore page", () => {
         const button = document.querySelector<HTMLElement>(
             '[aria-labelledby="go-to-session-page-tooltip"]',
         );
+
         expect(button).not.toBeNull();
+
         button?.click();
 
         await expect
@@ -399,7 +403,9 @@ describe("History Explore page", () => {
         const button = document.querySelector<HTMLElement>(
             '[aria-labelledby="go-to-session-page-tooltip"]',
         );
+
         expect(button).not.toBeNull();
+
         button?.click();
 
         await expect
@@ -408,6 +414,7 @@ describe("History Explore page", () => {
 
         // Check that the stat and gamemode are carried over
         const search = new URLSearchParams(globalThis.location.search);
+
         expect(search.get("stat")).toBe("fkdr");
         expect(search.get("gamemode")).toBe("overall");
     });
@@ -518,6 +525,7 @@ describe("History Explore page", () => {
         const { screen } = await renderAppRoute(historyUrl);
 
         const gamemodesSelect = screen.getByLabelText("Gamemodes");
+
         await expect.element(gamemodesSelect).toBeInTheDocument();
 
         // Open the select dropdown and click "Solo"
@@ -540,6 +548,7 @@ describe("History Explore page", () => {
         const { screen } = await renderAppRoute(historyUrl);
 
         const statSelect = screen.getByLabelText("Stat", { exact: true });
+
         await expect.element(statSelect).toBeInTheDocument();
 
         // Open the select dropdown and click "Wins"

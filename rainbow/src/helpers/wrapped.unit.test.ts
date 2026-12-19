@@ -21,6 +21,7 @@ describe(computeWrappedYear, () => {
     for (const { date, expected } of cases) {
         test(`date: ${date.toISOString()}`, () => {
             const result = computeWrappedYear(date);
+
             expect(result).toBe(expected);
         });
     }

@@ -70,8 +70,11 @@ describe(flashlightRequest, () => {
         expect(data).toStrictEqual({ hello: "world" });
 
         const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+
         expect(url).toBe("http://localhost:5173/flashlight/v1/thing");
+
         const headers = new Headers(init.headers);
+
         expect(headers.get("X-Client-Type")).toBe("rainbow");
         expect(headers.get("Content-Type")).toBe("application/json");
     });
@@ -86,6 +89,7 @@ describe(flashlightRequest, () => {
         });
 
         const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+
         expect(init.method).toBe("POST");
         expect(init.body).toBe(JSON.stringify({ a: 1 }));
     });
@@ -138,6 +142,7 @@ describe(flashlightRequest, () => {
         });
 
         const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+
         expect(new Headers(init.headers).get("Authorization")).toBe(
             "Bearer flsess_token",
         );
@@ -177,6 +182,7 @@ describe(flashlightRequest, () => {
 
             const [, context] = vi.mocked(captureException).mock.calls[0] ?? [];
             const text = reportedText(context);
+
             expect(text).not.toStrictEqual(expect.stringContaining(HANDLE));
             expect(text).toBe('{"sessionId":"flsess_<redacted>"');
         });
@@ -192,6 +198,7 @@ describe(flashlightRequest, () => {
             ).rejects.toThrow("500");
 
             const [, context] = vi.mocked(captureMessage).mock.calls[0] ?? [];
+
             expect(reportedText(context)).toBe("flsess_<redacted>");
         });
 
@@ -219,6 +226,7 @@ describe(flashlightRequest, () => {
             ).rejects.toThrow("502");
 
             const [, context] = vi.mocked(captureMessage).mock.calls[0] ?? [];
+
             expect(reportedText(context)).toBe("upstream exploded");
         });
 
@@ -236,6 +244,7 @@ describe(flashlightRequest, () => {
             ).rejects.toThrow("bad result flresult_<redacted>");
 
             const [, context] = vi.mocked(captureMessage).mock.calls[0] ?? [];
+
             expect(reportedText(context)).toBe("bad result flresult_<redacted>");
         });
     });

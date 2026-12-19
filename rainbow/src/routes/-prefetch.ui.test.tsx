@@ -46,6 +46,7 @@ const runLoader = async (
         defaultOptions: { queries: { retry: false, gcTime: 0 } },
     });
     const { loaderDeps, loader } = route.options;
+
     expect(loader).toBeDefined();
 
     const deps = loaderDeps === undefined ? {} : (loaderDeps as LoaderDeps)({ search });

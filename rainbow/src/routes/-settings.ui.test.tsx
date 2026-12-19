@@ -23,6 +23,7 @@ describe("Settings page", () => {
         const { screen } = await renderAppRoute("/settings");
 
         const input = screen.getByPlaceholder("Set default player");
+
         await expect.element(input).toBeInTheDocument();
 
         await input.fill(USERS.player1.username);
@@ -34,7 +35,9 @@ describe("Settings page", () => {
         const option = screen.getByRole("option", {
             name: new RegExp(USERS.player1.username),
         });
+
         await expect.element(option).toBeInTheDocument();
+
         await option.click();
 
         await expect
@@ -106,7 +109,9 @@ describe("Settings page", () => {
             const option = screen.getByRole("option", {
                 name: new RegExp(USERS.player2.username),
             });
+
             await expect.element(option).toBeInTheDocument();
+
             await option.click();
 
             // localStorage should now have player2's UUID

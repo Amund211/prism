@@ -66,7 +66,9 @@ describe("anonymous auth", () => {
         name: SolverReport["name"],
     ) => {
         expect(reports).toHaveLength(1);
+
         const [report] = reports;
+
         // The mock challenge is difficulty 0: one hash
         expect(report).toStrictEqual({
             name,
@@ -364,9 +366,11 @@ describe("microsoft auth", () => {
             refresh401,
             http.post(endpoint("v1/auth/recover"), ({ request }) => {
                 recovers++;
+
                 // Only recover sends the cookie, and never a bearer.
                 expect(request.headers.get("Authorization")).toBeNull();
                 expect(request.credentials).toBe("include");
+
                 return HttpResponse.json(
                     makeMicrosoftSessionResponse("flsess_ms_recovered", uuid),
                 );
@@ -378,8 +382,10 @@ describe("microsoft auth", () => {
             http.get(endpoint("v1/thing"), ({ request }) => {
                 const bearer = request.headers.get("Authorization");
                 bearers.push(bearer);
+
                 // Data requests never carry the cookie.
                 expect(request.credentials).not.toBe("include");
+
                 return bearer === "Bearer flsess_ms_dead"
                     ? new HttpResponse(null, { status: 401 })
                     : HttpResponse.json({ ok: true });
@@ -503,7 +509,9 @@ describe("microsoft auth", () => {
             const later = ensureSession(null);
 
             await expect(later).resolves.toStrictEqual(session);
+
             await adopted;
+
             expect(logins).toBe(0);
             expect(readSession()).toStrictEqual(session);
         },
@@ -548,7 +556,9 @@ describe("microsoft auth", () => {
             const later = ensureSession(null);
 
             await expect(later).resolves.toStrictEqual(session);
+
             await adopted;
+
             expect(logins).toBe(1);
             expect(readSession()).toStrictEqual(session);
         },
@@ -562,7 +572,9 @@ describe("microsoft auth", () => {
             worker.use(
                 http.post(endpoint("v1/auth/logout"), ({ request }) => {
                     logouts++;
+
                     expect(request.credentials).toBe("include");
+
                     return new HttpResponse(null, { status: 204 });
                 }),
             );
@@ -670,6 +682,7 @@ describe("microsoft auth", () => {
 describe(useAuthSession, () => {
     mswTest("follows writes and clears in the same tab", async () => {
         const { result } = await renderHook(() => useAuthSession());
+
         expect(result.current).toBeNull();
 
         const session = {
@@ -678,9 +691,11 @@ describe(useAuthSession, () => {
             uuid: USERS.player1.uuid,
         } as const;
         writeSession(session);
+
         await expect.poll(() => result.current).toStrictEqual(session);
 
         clearSession();
+
         await expect.poll(() => result.current).toBeNull();
     });
 

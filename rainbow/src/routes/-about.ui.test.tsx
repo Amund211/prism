@@ -76,6 +76,7 @@ describe("About page", () => {
         const link = screen.getByRole("link", {
             name: "Join our Discord server",
         });
+
         await expect.element(link).toBeInTheDocument();
         await expect
             .element(link)
@@ -87,6 +88,7 @@ describe("About page", () => {
         const { screen } = await renderAppRoute("/about");
 
         const link = screen.getByRole("link", { name: "Mineatar" });
+
         await expect.element(link).toBeInTheDocument();
         await expect.element(link).toHaveAttribute("href", "https://mineatar.io/");
     });
@@ -121,6 +123,7 @@ describe("About page", () => {
             const link = screen.getByRole("link", {
                 name: "Hypixel API policy",
             });
+
             await expect.element(link).toBeInTheDocument();
             await expect
                 .element(link)

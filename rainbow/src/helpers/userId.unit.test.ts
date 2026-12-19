@@ -12,6 +12,7 @@ describe(newUserId, () => {
     test("should generate a new user ID like rnb_<uuid-v4>", () => {
         for (let i = 0; i < 10; i++) {
             const userId = newUserId();
+
             expect(userId, "User ID should start with 'rnb_'").toMatch(/^rnb_/);
 
             const suffix = userId.slice(4);
@@ -26,12 +27,14 @@ describe(newUserId, () => {
     test("should generate a new user ID that passes validation", () => {
         for (let i = 0; i < 10; i++) {
             const userId = newUserId();
+
             expect(validateUserId(userId), "User ID should be valid").toBe(true);
         }
     });
 
     describe("without crypto.randomUUID", () => {
         let originalRandomUUID: typeof crypto.randomUUID | undefined;
+
         beforeAll(() => {
             originalRandomUUID = crypto.randomUUID.bind(crypto);
 
@@ -49,6 +52,7 @@ describe(newUserId, () => {
         test("should generate a new user ID like rnb_<random-string>", () => {
             for (let i = 0; i < 10; i++) {
                 const userId = newUserId();
+
                 expect(userId, "User ID should start with 'rnb_'").toMatch(/^rnb_/);
 
                 const suffix = userId.slice(4);
@@ -75,6 +79,7 @@ describe(newUserId, () => {
         test("should generate a new user ID that passes validation", () => {
             for (let i = 0; i < 10; i++) {
                 const userId = newUserId();
+
                 expect(validateUserId(userId), "User ID should be valid").toBe(true);
             }
         });
@@ -148,6 +153,7 @@ describe(validateUserId, () => {
     for (const tc of cases) {
         test(tc.input ?? "<null>", () => {
             const result = validateUserId(tc.input);
+
             expect(result).toBe(tc.expected);
         });
     }
