@@ -316,6 +316,8 @@ def make_settings(
     autowho_delay: float | None = None,
     chat_hotkey: Key | None = None,
     only_activate_on_hypixel: bool | None = None,
+    tabcap_enabled: bool | None = None,
+    tabcap_group_by_teams: bool | None = None,
     write_settings_file_utf8: Callable[[], TextIO] = lambda: io.StringIO(),
 ) -> Settings:
     return Settings.from_dict(
@@ -331,6 +333,8 @@ def make_settings(
                     chat_hotkey.to_dict() if chat_hotkey is not None else None
                 ),
                 "only_activate_on_hypixel": only_activate_on_hypixel,
+                "tabcap_enabled": tabcap_enabled,
+                "tabcap_group_by_teams": tabcap_group_by_teams,
             },
             2,
         )[0],

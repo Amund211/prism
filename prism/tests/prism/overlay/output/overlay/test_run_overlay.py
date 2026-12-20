@@ -204,6 +204,44 @@ def test_get_stat_list_no_redraw() -> None:
             # with Kynes, so we can remove Liet
             [kynes],
         ),
+        (
+            # Group by teams: nicked players by nick, names with no case
+            create_controller(
+                state=create_state(
+                    lobby_players={"Paul", "Kynes", "Piter", "Leto"},
+                    teams={"piter": "red", "Kynes": "blue", "PAUL": "red"},
+                ),
+                player_cache=FULL_CACHE,
+            ),
+            set(),
+            [piter, paul, kynes, leto],
+        ),
+        (
+            # Group by teams off
+            create_controller(
+                settings=make_settings(tabcap_group_by_teams=False),
+                state=create_state(
+                    lobby_players={"Paul", "Kynes", "Piter", "Leto"},
+                    teams={"Piter": "red", "Kynes": "blue", "Paul": "red"},
+                ),
+                player_cache=FULL_CACHE,
+            ),
+            set(),
+            [piter, kynes, paul, leto],
+        ),
+        (
+            # Reading the player list off
+            create_controller(
+                settings=make_settings(tabcap_enabled=False),
+                state=create_state(
+                    lobby_players={"Paul", "Kynes", "Piter", "Leto"},
+                    teams={"Piter": "red", "Kynes": "blue", "Paul": "red"},
+                ),
+                player_cache=FULL_CACHE,
+            ),
+            set(),
+            [piter, kynes, paul, leto],
+        ),
     ),
 )
 def test_get_stat_list(

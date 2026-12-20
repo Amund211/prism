@@ -17,7 +17,7 @@ from prism.overlay.output.overlay.utils import (
     teams_by_name,
     with_team_color,
 )
-from prism.overlay.rating import sort_players
+from prism.overlay.rating import group_by_teams, sort_players
 from prism.overlay.tabcap.store import CaptureStore
 from prism.overlay.tabcap.worker import TabcapWorker, capture_supported
 from prism.overlay.threading import start_threads
@@ -93,6 +93,15 @@ def get_stat_list(controller: OverlayController) -> list[Player] | None:
         controller.settings.sort_order,
         controller.settings.sort_ascending,
     )
+
+    # Teams exist only where capture is supported, so no platform check here
+    if controller.settings.tabcap_behavior(capture_supported=True).group_by_teams:
+        teams = teams_by_name(state.teams)
+        sorted_stats = group_by_teams(
+            sorted_stats,
+            team_of=lambda player: team_of(player, teams),
+            party_members=state.party_members,
+        )
 
     return sorted_stats
 
