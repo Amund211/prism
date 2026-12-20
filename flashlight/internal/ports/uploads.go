@@ -21,6 +21,7 @@ func uploadsMiddleware(
 	allowedOrigins *DomainSuffixes,
 	rootLogger *slog.Logger,
 	sentryMiddleware func(http.HandlerFunc) http.HandlerFunc,
+	clientBuildMiddleware func(http.HandlerFunc) http.HandlerFunc,
 	bearerAuthMiddleware func(http.HandlerFunc) http.HandlerFunc,
 	blocklistConfig BlocklistConfig,
 ) (func(http.HandlerFunc) http.HandlerFunc, func()) {
@@ -28,6 +29,7 @@ func uploadsMiddleware(
 	return ComposeMiddlewares(
 		NewRequestLoggerMiddleware(rootLogger),
 		sentryMiddleware,
+		clientBuildMiddleware,
 		BuildBlocklistMiddleware(blocklistConfig),
 		buildMetricsMiddleware(name),
 		NewReportingMetaMiddleware(name),
@@ -45,10 +47,11 @@ func MakeStartUploadHandler(
 	allowedOrigins *DomainSuffixes,
 	rootLogger *slog.Logger,
 	sentryMiddleware func(http.HandlerFunc) http.HandlerFunc,
+	clientBuildMiddleware func(http.HandlerFunc) http.HandlerFunc,
 	bearerAuthMiddleware func(http.HandlerFunc) http.HandlerFunc,
 	blocklistConfig BlocklistConfig,
 ) (http.HandlerFunc, func()) {
-	middleware, stop := uploadsMiddleware("uploads_start", allowedOrigins, rootLogger, sentryMiddleware, bearerAuthMiddleware, blocklistConfig)
+	middleware, stop := uploadsMiddleware("uploads_start", allowedOrigins, rootLogger, sentryMiddleware, clientBuildMiddleware, bearerAuthMiddleware, blocklistConfig)
 
 	handler := func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
@@ -113,10 +116,11 @@ func MakeCompleteUploadHandler(
 	allowedOrigins *DomainSuffixes,
 	rootLogger *slog.Logger,
 	sentryMiddleware func(http.HandlerFunc) http.HandlerFunc,
+	clientBuildMiddleware func(http.HandlerFunc) http.HandlerFunc,
 	bearerAuthMiddleware func(http.HandlerFunc) http.HandlerFunc,
 	blocklistConfig BlocklistConfig,
 ) (http.HandlerFunc, func()) {
-	middleware, stop := uploadsMiddleware("uploads_complete", allowedOrigins, rootLogger, sentryMiddleware, bearerAuthMiddleware, blocklistConfig)
+	middleware, stop := uploadsMiddleware("uploads_complete", allowedOrigins, rootLogger, sentryMiddleware, clientBuildMiddleware, bearerAuthMiddleware, blocklistConfig)
 
 	handler := func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()

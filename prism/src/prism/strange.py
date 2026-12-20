@@ -122,11 +122,10 @@ class StrangePlayerProvider:
         user_id: str,
         last_try: bool,
     ) -> requests.Response:  # pragma: nocover
-        headers = {"X-User-Id": user_id, **make_flashlight_client_headers()}
-
         def send(auth_headers: Mapping[str, str]) -> requests.Response:
             # Uphold our prescribed rate-limits
             with self._limiter:
+                headers = {"X-User-Id": user_id, **make_flashlight_client_headers()}
                 return self._session.get(url, headers={**headers, **auth_headers})
 
         try:

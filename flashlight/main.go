@@ -35,6 +35,7 @@ import (
 	"github.com/Amund211/prism/flashlight/internal/authresulttoken"
 	"github.com/Amund211/prism/flashlight/internal/authsessionguard"
 	"github.com/Amund211/prism/flashlight/internal/authsessiontoken"
+	"github.com/Amund211/prism/flashlight/internal/clientbuild"
 	"github.com/Amund211/prism/flashlight/internal/config"
 	"github.com/Amund211/prism/flashlight/internal/domain"
 	"github.com/Amund211/prism/flashlight/internal/logging"
@@ -412,6 +413,14 @@ func main() {
 	startUpload := app.BuildStartUpload(uploadStore, uuid.NewString, time.Now)
 	completeUpload := app.BuildCompleteUpload(uploadStore, time.Now)
 
+	// Experimental and logged only, so a bad config must not stop startup.
+	clientBuildChecker, err := clientbuild.NewChecker(config.ClientBuildKeys(), config.ClientTimeKeys(), time.Now)
+	if err != nil {
+		logger.ErrorContext(ctx, "Invalid client build config", "error", err.Error())
+		clientBuildChecker = nil
+	}
+	clientBuildMiddleware := ports.NewClientBuildMiddleware(clientBuildChecker)
+
 	mux := http.NewServeMux()
 
 	// Handler constructors start background rate-limiter eviction goroutines
@@ -435,6 +444,7 @@ func main() {
 		registerUserVisit,
 		logger.With("port", "prism-notices"),
 		sentryMiddleware,
+		clientBuildMiddleware,
 		bearerAuthMiddleware,
 		blocklistConfig,
 	)
@@ -445,6 +455,7 @@ func main() {
 		registerUserVisit,
 		logger.With("port", "playerdata"),
 		sentryMiddleware,
+		clientBuildMiddleware,
 		bearerAuthMiddleware,
 		blocklistConfig,
 		false,
@@ -456,6 +467,7 @@ func main() {
 		registerUserVisit,
 		logger.With("port", "tags"),
 		sentryMiddleware,
+		clientBuildMiddleware,
 		bearerAuthMiddleware,
 		blocklistConfig,
 	)
@@ -470,6 +482,7 @@ func main() {
 		allowedOrigins,
 		logger.With("port", "auth-anonymous-challenge"),
 		sentryMiddleware,
+		clientBuildMiddleware,
 		blocklistConfig,
 	)
 	handleFunc("POST /v1/auth/anonymous/challenge", anonymousChallengeHandler, stopAnonymousChallenge)
@@ -485,6 +498,7 @@ func main() {
 		allowedOrigins,
 		logger.With("port", "auth-anonymous-login"),
 		sentryMiddleware,
+		clientBuildMiddleware,
 		blocklistConfig,
 	)
 	handleFunc("POST /v1/auth/anonymous/login", anonymousLoginHandler, stopAnonymousLogin)
@@ -499,6 +513,7 @@ func main() {
 		allowedOrigins,
 		logger.With("port", "auth-refresh"),
 		sentryMiddleware,
+		clientBuildMiddleware,
 		blocklistConfig,
 	)
 	handleFunc("POST /v1/auth/refresh", authRefreshHandler, stopAuthRefresh)
@@ -509,6 +524,7 @@ func main() {
 			allowedOrigins,
 			logger.With("port", "auth-microsoft-start"),
 			sentryMiddleware,
+			clientBuildMiddleware,
 			blocklistConfig,
 		)
 		handleFunc("GET /v1/auth/microsoft/start", microsoftStartHandler, stopMicrosoftStart)
@@ -517,6 +533,7 @@ func main() {
 			finishMicrosoftSignIn,
 			logger.With("port", "auth-microsoft-callback"),
 			sentryMiddleware,
+			clientBuildMiddleware,
 			blocklistConfig,
 		)
 		handleFunc("GET /v1/auth/microsoft/callback", microsoftCallbackHandler, stopMicrosoftCallback)
@@ -531,6 +548,7 @@ func main() {
 			allowedOrigins,
 			logger.With("port", "auth-microsoft-exchange"),
 			sentryMiddleware,
+			clientBuildMiddleware,
 			blocklistConfig,
 		)
 		handleFunc("POST /v1/auth/microsoft/exchange", microsoftExchangeHandler, stopMicrosoftExchange)
@@ -546,6 +564,7 @@ func main() {
 			allowedOrigins,
 			logger.With("port", "auth-recover"),
 			sentryMiddleware,
+			clientBuildMiddleware,
 			blocklistConfig,
 		)
 		handleFunc("POST /v1/auth/recover", recoverHandler, stopRecover)
@@ -559,6 +578,7 @@ func main() {
 			allowedOrigins,
 			logger.With("port", "auth-logout"),
 			sentryMiddleware,
+			clientBuildMiddleware,
 			blocklistConfig,
 		)
 		handleFunc("POST /v1/auth/logout", logoutHandler, stopLogout)
@@ -572,6 +592,7 @@ func main() {
 			allowedOrigins,
 			logger.With("port", "auth-credentials"),
 			sentryMiddleware,
+			clientBuildMiddleware,
 			bearerAuthMiddleware,
 			blocklistConfig,
 		)
@@ -588,6 +609,7 @@ func main() {
 		allowedOrigins,
 		logger.With("port", "getaccountbyusername"),
 		sentryMiddleware,
+		clientBuildMiddleware,
 		bearerAuthMiddleware,
 		blocklistConfig,
 	)
@@ -603,6 +625,7 @@ func main() {
 		allowedOrigins,
 		logger.With("port", "getaccountbyuuid"),
 		sentryMiddleware,
+		clientBuildMiddleware,
 		bearerAuthMiddleware,
 		blocklistConfig,
 	)
@@ -618,6 +641,7 @@ func main() {
 		allowedOrigins,
 		logger.With("port", "history"),
 		sentryMiddleware,
+		clientBuildMiddleware,
 		bearerAuthMiddleware,
 		blocklistConfig,
 	)
@@ -634,6 +658,7 @@ func main() {
 		allowedOrigins,
 		logger.With("port", "sessions"),
 		sentryMiddleware,
+		clientBuildMiddleware,
 		bearerAuthMiddleware,
 		blocklistConfig,
 	)
@@ -649,6 +674,7 @@ func main() {
 		allowedOrigins,
 		logger.With("port", "session-at"),
 		sentryMiddleware,
+		clientBuildMiddleware,
 		bearerAuthMiddleware,
 		blocklistConfig,
 	)
@@ -664,6 +690,7 @@ func main() {
 		allowedOrigins,
 		logger.With("port", "prestiges"),
 		sentryMiddleware,
+		clientBuildMiddleware,
 		blocklistConfig,
 	)
 	handleFunc("GET /v1/prestiges/{uuid}", prestigesHandler, stopPrestiges)
@@ -679,6 +706,7 @@ func main() {
 		allowedOrigins,
 		logger.With("port", "wrapped"),
 		sentryMiddleware,
+		clientBuildMiddleware,
 		bearerAuthMiddleware,
 		blocklistConfig,
 	)
@@ -693,6 +721,7 @@ func main() {
 		allowedOrigins,
 		logger.With("port", "uploads_start"),
 		sentryMiddleware,
+		clientBuildMiddleware,
 		bearerAuthMiddleware,
 		blocklistConfig,
 	)
@@ -707,6 +736,7 @@ func main() {
 		allowedOrigins,
 		logger.With("port", "uploads_complete"),
 		sentryMiddleware,
+		clientBuildMiddleware,
 		bearerAuthMiddleware,
 		blocklistConfig,
 	)
@@ -719,6 +749,7 @@ func main() {
 		registerUserVisit,
 		logger.With("port", "playerdata"),
 		sentryMiddleware,
+		clientBuildMiddleware,
 		bearerAuthMiddleware,
 		blocklistConfig,
 		true,

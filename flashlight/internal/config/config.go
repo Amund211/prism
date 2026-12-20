@@ -63,6 +63,10 @@ type Config struct {
 	// userUploadsBucket is the GCS bucket for user uploads. Empty in
 	// development unless set, which stores uploads in memory.
 	userUploadsBucket string
+	// clientBuildKey and clientTimeKeys verify the optional, experimental
+	// client build and clock headers. Optional everywhere. Secret.
+	clientBuildKeys []string
+	clientTimeKeys  []string
 }
 
 const azureClientSecretName = "azure-client-secret"
@@ -156,6 +160,14 @@ func (c *Config) AzureClientSecretExpiresAt() time.Time {
 
 func (c *Config) UserUploadsBucket() string {
 	return c.userUploadsBucket
+}
+
+func (c *Config) ClientBuildKeys() []string {
+	return c.clientBuildKeys
+}
+
+func (c *Config) ClientTimeKeys() []string {
+	return c.clientTimeKeys
 }
 
 // AzureClientSecretDaysUntilExpiry counts whole calendar days from now until
@@ -352,7 +364,13 @@ func ConfigFromEnv() (Config, error) {
 		return missingKey("USER_UPLOADS_BUCKET")
 	}
 
+	clientBuildKeys, _ := lookupNewlineDelimitedEnv("CLIENT_BUILD_KEYS")
+	clientTimeKeys, _ := lookupNewlineDelimitedEnv("CLIENT_TIME_KEYS")
+
 	return Config{
+		clientBuildKeys: clientBuildKeys,
+		clientTimeKeys:  clientTimeKeys,
+
 		cloudSQLUnixSocketPath: cloudSQLUnixSocketPath,
 		dBPassword:             dbPassword,
 		dBUsername:             dbUsername,

@@ -109,6 +109,7 @@ func newAnonymousLoginHandlerWithProof(t *testing.T, login app.AnonymousLogin, p
 		authTestOrigins(t),
 		authTestLogger,
 		noopAuthMiddleware,
+		noopAuthMiddleware,
 		ports.BlocklistConfig{},
 	)
 	t.Cleanup(stop)
@@ -160,6 +161,7 @@ func newAnonymousChallengeHandler(t *testing.T, issueChallenge proofofwork.Issue
 		authTestOrigins(t),
 		authTestLogger,
 		noopAuthMiddleware,
+		noopAuthMiddleware,
 		ports.BlocklistConfig{},
 	)
 	t.Cleanup(stop)
@@ -173,6 +175,7 @@ func newAuthRefreshHandler(t *testing.T, refresh app.RefreshSession, nowFunc fun
 		nowFunc,
 		authTestOrigins(t),
 		authTestLogger,
+		noopAuthMiddleware,
 		noopAuthMiddleware,
 		ports.BlocklistConfig{},
 	)

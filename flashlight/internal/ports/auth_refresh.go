@@ -24,6 +24,7 @@ func MakeAuthRefreshHandler(
 	allowedOrigins *DomainSuffixes,
 	rootLogger *slog.Logger,
 	sentryMiddleware func(http.HandlerFunc) http.HandlerFunc,
+	clientBuildMiddleware func(http.HandlerFunc) http.HandlerFunc,
 	blocklistConfig BlocklistConfig,
 ) (http.HandlerFunc, func()) {
 	// A refresh unseals a handle and seals a new one: two HMACs, no database,
@@ -52,6 +53,7 @@ func MakeAuthRefreshHandler(
 	middleware := ComposeMiddlewares(
 		NewRequestLoggerMiddleware(rootLogger),
 		sentryMiddleware,
+		clientBuildMiddleware,
 		BuildBlocklistMiddleware(blocklistConfig),
 		buildMetricsMiddleware("auth-refresh"),
 		NewReportingMetaMiddleware("auth-refresh"),

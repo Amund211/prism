@@ -55,22 +55,22 @@ func newCredentialLifecycle(t *testing.T, schemaSuffix string) *credentialLifecy
 
 	exchange, stopExchange := ports.MakeMicrosoftSignInExchangeHandler(
 		app.BuildExchangeMicrosoftSignIn(c.results, repo, c.sessions, authsessionguard.AllowAll{}, clock, app.GenerateLineage),
-		clock, authTestOrigins(t), logger, noopAuthMiddleware, emptyBlocklistConfig,
+		clock, authTestOrigins(t), logger, noopAuthMiddleware, noopAuthMiddleware, emptyBlocklistConfig,
 	)
 	t.Cleanup(stopExchange)
 	recoverSession, stopRecover := ports.MakeAuthRecoverHandler(
 		app.BuildRecoverMicrosoftSession(repo, c.sessions, authsessionguard.AllowAll{}, clock, app.GenerateLineage),
-		clock, authTestOrigins(t), logger, noopAuthMiddleware, emptyBlocklistConfig,
+		clock, authTestOrigins(t), logger, noopAuthMiddleware, noopAuthMiddleware, emptyBlocklistConfig,
 	)
 	t.Cleanup(stopRecover)
 	logout, stopLogout := ports.MakeAuthLogoutHandler(
 		app.BuildLogoutMicrosoft(repo),
-		authTestOrigins(t), logger, noopAuthMiddleware, emptyBlocklistConfig,
+		authTestOrigins(t), logger, noopAuthMiddleware, noopAuthMiddleware, emptyBlocklistConfig,
 	)
 	t.Cleanup(stopLogout)
 	credentials, stopCredentials := ports.MakeAuthCredentialsHandler(
 		app.BuildListMicrosoftSignIns(repo, clock),
-		authTestOrigins(t), logger, noopAuthMiddleware,
+		authTestOrigins(t), logger, noopAuthMiddleware, noopAuthMiddleware,
 		ports.NewBearerAuthMiddleware(app.BuildValidateSession(c.sessions, clock), clock, emptyBlocklistConfig),
 		emptyBlocklistConfig,
 	)

@@ -36,6 +36,7 @@ func makePrismNoticesHandler(t *testing.T, getPrismNotices app.GetPrismNotices) 
 		prismNoticesTestLogger,
 		noopPrismNoticesMiddleware,
 		noopPrismNoticesMiddleware,
+		noopPrismNoticesMiddleware,
 		emptyBlocklistConfig,
 	)
 	t.Cleanup(stop)

@@ -49,12 +49,12 @@ func newUploadsHandlers(t *testing.T, store app.UploadStore, identityKey string)
 	startUpload := app.BuildStartUpload(store, func() string { return uploadsTestID }, func() time.Time { return uploadsTestNow })
 	completeUpload := app.BuildCompleteUpload(store, func() time.Time { return uploadsTestNow.Add(time.Minute) })
 	start, stopStart := ports.MakeStartUploadHandler(
-		startUpload, authTestOrigins(t), authTestLogger, noopAuthMiddleware,
+		startUpload, authTestOrigins(t), authTestLogger, noopAuthMiddleware, noopAuthMiddleware,
 		uploadsBearerMiddleware(identityKey), emptyBlocklistConfig,
 	)
 	t.Cleanup(stopStart)
 	complete, stopComplete := ports.MakeCompleteUploadHandler(
-		completeUpload, authTestOrigins(t), authTestLogger, noopAuthMiddleware,
+		completeUpload, authTestOrigins(t), authTestLogger, noopAuthMiddleware, noopAuthMiddleware,
 		uploadsBearerMiddleware(identityKey), emptyBlocklistConfig,
 	)
 	t.Cleanup(stopComplete)

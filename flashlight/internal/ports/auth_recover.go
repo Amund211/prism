@@ -87,6 +87,7 @@ func MakeAuthRecoverHandler(
 	allowedOrigins *DomainSuffixes,
 	rootLogger *slog.Logger,
 	sentryMiddleware func(http.HandlerFunc) http.HandlerFunc,
+	clientBuildMiddleware func(http.HandlerFunc) http.HandlerFunc,
 	blocklistConfig BlocklistConfig,
 ) (http.HandlerFunc, func()) {
 	ipRateLimiter, ipRateLimiterLong, stop := newCredentialIPLimiters()
@@ -94,6 +95,7 @@ func MakeAuthRecoverHandler(
 	middleware := ComposeMiddlewares(
 		NewRequestLoggerMiddleware(rootLogger),
 		sentryMiddleware,
+		clientBuildMiddleware,
 		BuildBlocklistMiddleware(blocklistConfig),
 		buildMetricsMiddleware("auth-recover"),
 		NewReportingMetaMiddleware("auth-recover"),
@@ -172,6 +174,7 @@ func MakeAuthLogoutHandler(
 	allowedOrigins *DomainSuffixes,
 	rootLogger *slog.Logger,
 	sentryMiddleware func(http.HandlerFunc) http.HandlerFunc,
+	clientBuildMiddleware func(http.HandlerFunc) http.HandlerFunc,
 	blocklistConfig BlocklistConfig,
 ) (http.HandlerFunc, func()) {
 	ipRateLimiter, ipRateLimiterLong, stop := newCredentialIPLimiters()
@@ -179,6 +182,7 @@ func MakeAuthLogoutHandler(
 	middleware := ComposeMiddlewares(
 		NewRequestLoggerMiddleware(rootLogger),
 		sentryMiddleware,
+		clientBuildMiddleware,
 		BuildBlocklistMiddleware(blocklistConfig),
 		buildMetricsMiddleware("auth-logout"),
 		NewReportingMetaMiddleware("auth-logout"),

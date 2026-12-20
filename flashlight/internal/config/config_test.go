@@ -128,6 +128,27 @@ func TestGetConfig(t *testing.T) {
 			require.Equal(t, "USER_UPLOADS_BUCKET", conf.UserUploadsBucket())
 		})
 
+		t.Run("client build keys are optional", func(t *testing.T) {
+			for _, env := range []environment{production, staging, development} {
+				t.Run(string(env), func(t *testing.T) {
+					t.Setenv("FLASHLIGHT_ENVIRONMENT", string(env))
+
+					conf, err := config.ConfigFromEnv()
+					require.NoError(t, err)
+					require.Equal(t, []string{}, conf.ClientBuildKeys())
+					require.Equal(t, []string{}, conf.ClientTimeKeys())
+
+					t.Setenv("CLIENT_BUILD_KEYS", "release build-key\n dev other \n")
+					t.Setenv("CLIENT_TIME_KEYS", "prism 1 a\n\nrainbow\t1\tb\n")
+					conf, err = config.ConfigFromEnv()
+					require.NoError(t, err)
+					require.Equal(t, []string{"release build-key", "dev other"}, conf.ClientBuildKeys())
+					require.Equal(t, []string{"prism 1 a", "rainbow\t1\tb"}, conf.ClientTimeKeys())
+
+					require.NotContains(t, conf.NonSensitiveString(), "build-key")
+				})
+			}
+		})
 	})
 
 	t.Run("production and staging fail when missing variables", func(t *testing.T) {

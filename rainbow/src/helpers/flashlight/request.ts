@@ -1,6 +1,7 @@
 import { captureException, captureMessage } from "@sentry/react";
 
 import { env } from "#env.ts";
+import { getBuildInfoHeaders } from "#helpers/flashlight/buildInfo.ts";
 import { getOrSetUserId } from "#helpers/userId.ts";
 
 // Client identification headers consumed by the flashlight backend. rainbow is
@@ -95,6 +96,9 @@ export const flashlightRequest = async <T>(
     }
     // Our headers always win: they identify the client to flashlight.
     for (const [name, value] of Object.entries(getFlashlightHeaders())) {
+        headers.set(name, value);
+    }
+    for (const [name, value] of Object.entries(await getBuildInfoHeaders())) {
         headers.set(name, value);
     }
     if (bearer !== undefined) {

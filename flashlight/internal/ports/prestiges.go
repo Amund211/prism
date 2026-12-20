@@ -40,6 +40,7 @@ func MakeGetPrestigesHandler(
 	allowedOrigins *DomainSuffixes,
 	rootLogger *slog.Logger,
 	sentryMiddleware func(http.HandlerFunc) http.HandlerFunc,
+	clientBuildMiddleware func(http.HandlerFunc) http.HandlerFunc,
 	blocklistConfig BlocklistConfig,
 ) (http.HandlerFunc, func()) {
 	ipLimiter, stopIPLimiter := ratelimiting.NewTokenBucketRateLimiter(
@@ -73,6 +74,7 @@ func MakeGetPrestigesHandler(
 	middleware := ComposeMiddlewares(
 		NewRequestLoggerMiddleware(rootLogger),
 		sentryMiddleware,
+		clientBuildMiddleware,
 		BuildBlocklistMiddleware(blocklistConfig),
 		buildMetricsMiddleware("prestiges"),
 		NewReportingMetaMiddleware("prestiges"),

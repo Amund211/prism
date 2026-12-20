@@ -46,13 +46,12 @@ class FlashlightTagsProvider:
         last_try: bool,
         urchin_api_key: str | None,
     ) -> requests.Response:  # pragma: nocover
-        headers = {"X-User-Id": user_id, **make_flashlight_client_headers()}
-        if urchin_api_key:
-            headers["X-Urchin-Api-Key"] = urchin_api_key
-
         def send(auth_headers: Mapping[str, str]) -> requests.Response:
             # Uphold our prescribed rate-limits
             with self._limiter:
+                headers = {"X-User-Id": user_id, **make_flashlight_client_headers()}
+                if urchin_api_key:
+                    headers["X-Urchin-Api-Key"] = urchin_api_key
                 return self._session.get(
                     url, headers={**headers, **auth_headers}, timeout=10
                 )

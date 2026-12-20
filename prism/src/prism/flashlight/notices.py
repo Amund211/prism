@@ -79,7 +79,6 @@ def _make_flashlight_notices_request(
         # VERSION_STRING). Remove this once v1.12.0+ adoption is high enough
         # that X-Client-Version covers prism.
         "X-Prism-Version": VERSION_STRING,
-        **make_flashlight_client_headers(),
     }
 
     def send(auth_headers: Mapping[str, str]) -> requests.Response:
@@ -88,7 +87,7 @@ def _make_flashlight_notices_request(
         #       Reach out on Discord for more information. https://discord.gg/k4FGUnEHYg
         return session.get(
             f"{FLASHLIGHT_API_URL}/v1/prism-notices",
-            headers={**headers, **auth_headers},
+            headers={**headers, **make_flashlight_client_headers(), **auth_headers},
             params={"includeVersionUpdates": include_version_updates},
             timeout=30,
         )

@@ -13,6 +13,8 @@ wheels/
 
 # Native proof-of-work solver, built by build_powsolve.py
 /src/prism/flashlight/auth/_powsolve.*
+# Optional generated build info
+/src/prism/_build_info.py
 # Scratch files from tests/pow_integration.sh and tests/tabcap_integration.sh
 /pow-test/
 /tabcap-test/

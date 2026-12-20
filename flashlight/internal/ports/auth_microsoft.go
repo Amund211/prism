@@ -41,6 +41,7 @@ func MakeMicrosoftSignInStartHandler(
 	rainbowOrigins *DomainSuffixes,
 	rootLogger *slog.Logger,
 	sentryMiddleware func(http.HandlerFunc) http.HandlerFunc,
+	clientBuildMiddleware func(http.HandlerFunc) http.HandlerFunc,
 	blocklistConfig BlocklistConfig,
 ) (http.HandlerFunc, func()) {
 	ipRateLimiter, stop := newMicrosoftSignInIPLimiter()
@@ -49,6 +50,7 @@ func MakeMicrosoftSignInStartHandler(
 		hideQuery,
 		NewRequestLoggerMiddleware(rootLogger),
 		sentryMiddleware,
+		clientBuildMiddleware,
 		BuildBlocklistMiddleware(blocklistConfig),
 		buildMetricsMiddleware("auth-microsoft-start"),
 		NewReportingMetaMiddleware("auth-microsoft-start"),
@@ -148,6 +150,7 @@ func MakeMicrosoftSignInCallbackHandler(
 	finish app.FinishMicrosoftSignIn,
 	rootLogger *slog.Logger,
 	sentryMiddleware func(http.HandlerFunc) http.HandlerFunc,
+	clientBuildMiddleware func(http.HandlerFunc) http.HandlerFunc,
 	blocklistConfig BlocklistConfig,
 ) (http.HandlerFunc, func()) {
 	ipRateLimiter, stop := newMicrosoftSignInIPLimiter()
@@ -156,6 +159,7 @@ func MakeMicrosoftSignInCallbackHandler(
 		hideQuery,
 		NewRequestLoggerMiddleware(rootLogger),
 		sentryMiddleware,
+		clientBuildMiddleware,
 		BuildBlocklistMiddleware(blocklistConfig),
 		buildMetricsMiddleware("auth-microsoft-callback"),
 		NewReportingMetaMiddleware("auth-microsoft-callback"),

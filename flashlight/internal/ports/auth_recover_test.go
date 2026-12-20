@@ -23,7 +23,7 @@ const presentedCredential = "cred0123456789abcdefghijklmnopqrstuvwxyzABC"
 
 func newRecoverHandler(t *testing.T, recoverSession app.RecoverMicrosoftSession, logger *slog.Logger) http.HandlerFunc {
 	t.Helper()
-	handler, stop := ports.MakeAuthRecoverHandler(recoverSession, fixedNowFunc(exchangeNow), authTestOrigins(t), logger, noopAuthMiddleware, emptyBlocklistConfig)
+	handler, stop := ports.MakeAuthRecoverHandler(recoverSession, fixedNowFunc(exchangeNow), authTestOrigins(t), logger, noopAuthMiddleware, noopAuthMiddleware, emptyBlocklistConfig)
 	t.Cleanup(stop)
 	return handler
 }
@@ -225,7 +225,7 @@ func TestAuthRecoverHandler(t *testing.T) {
 
 func newLogoutHandler(t *testing.T, logout app.LogoutMicrosoft, logger *slog.Logger) http.HandlerFunc {
 	t.Helper()
-	handler, stop := ports.MakeAuthLogoutHandler(logout, authTestOrigins(t), logger, noopAuthMiddleware, emptyBlocklistConfig)
+	handler, stop := ports.MakeAuthLogoutHandler(logout, authTestOrigins(t), logger, noopAuthMiddleware, noopAuthMiddleware, emptyBlocklistConfig)
 	t.Cleanup(stop)
 	return handler
 }

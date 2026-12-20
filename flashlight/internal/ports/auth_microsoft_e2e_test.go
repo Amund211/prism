@@ -132,7 +132,7 @@ func newMicrosoftE2E(t *testing.T, approved bool) microsoftE2E {
 	credentials := &memoryCredentials{}
 	exchange, stopExchange := ports.MakeMicrosoftSignInExchangeHandler(
 		app.BuildExchangeMicrosoftSignIn(results, credentials, sessions, authsessionguard.AllowAll{}, time.Now, app.GenerateLineage),
-		time.Now, authTestOrigins(t), authTestLogger, noopAuthMiddleware, emptyBlocklistConfig,
+		time.Now, authTestOrigins(t), authTestLogger, noopAuthMiddleware, noopAuthMiddleware, emptyBlocklistConfig,
 	)
 	t.Cleanup(stopExchange)
 

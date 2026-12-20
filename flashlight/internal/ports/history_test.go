@@ -57,6 +57,7 @@ func TestMakeGetHistoryHandler(t *testing.T) {
 			allowedOrigins,
 			testLogger,
 			noopMiddleware,
+			noopMiddleware,
 			passThroughBearerMiddleware,
 			emptyBlocklistConfig,
 		)
@@ -73,6 +74,7 @@ func TestMakeGetHistoryHandler(t *testing.T) {
 			stubRegisterUserVisit,
 			allowedOrigins,
 			testLogger,
+			noopMiddleware,
 			noopMiddleware,
 			bearerAuthMiddleware,
 			emptyBlocklistConfig,

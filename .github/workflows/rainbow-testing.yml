@@ -10,10 +10,12 @@ on:
         paths:
             - "rainbow/**"
             - ".github/workflows/rainbow-testing.yml"
+            - ".github/scripts/client_build_info.py"
     pull_request:
         paths:
             - "rainbow/**"
             - ".github/workflows/rainbow-testing.yml"
+            - ".github/scripts/client_build_info.py"
 
 defaults:
     run:
@@ -93,6 +95,13 @@ jobs:
 
             - name: Install dependencies
               run: pnpm install --frozen-lockfile
+
+            - name: Write build info
+              env:
+                  CLIENT_BUILD_KEY: ${{ secrets.CLIENT_BUILD_KEY }}
+                  CLIENT_TIME_KEY: ${{ secrets.RAINBOW_CLIENT_TIME_KEY }}
+                  SHA: ${{ github.sha }}
+              run: python3 ../.github/scripts/client_build_info.py --client rainbow --version evergreen --os web --sha "$SHA" --format dotenv >> .env.production.local
 
             - name: Build
               env:
