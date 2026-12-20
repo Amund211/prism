@@ -44,7 +44,7 @@ func MakeGetAccountByUUIDHandler(
 		rawUUID := r.PathValue("uuid")
 
 		handleError := func(ctx context.Context, cause string, statusCode int) {
-			response, err := makeErrorAccountResponseForUUID(ctx, rawUUID, cause)
+			response, err := makeErrorAccountResponse(ctx, cause)
 			if err != nil {
 				reporting.Report(ctx, fmt.Errorf("failed to marshal error response: %w", err))
 				w.Header().Set("Content-Type", "application/json")
@@ -112,8 +112,4 @@ func MakeGetAccountByUUIDHandler(
 	}
 
 	return middleware(handler), stop
-}
-
-func makeErrorAccountResponseForUUID(ctx context.Context, uuid string, cause string) ([]byte, error) {
-	return makeAccountResponse(ctx, "", false, uuid, cause)
 }

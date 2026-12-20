@@ -9,7 +9,7 @@ import { MS_PER_HOUR } from "#time.ts";
 // Response of the flashlight `/v1/account/uuid/:uuid` endpoint.
 export type APIUsernameResponse =
     | { readonly success: true; readonly username: string; readonly uuid: string }
-    | { readonly success: false; readonly uuid: string; readonly cause: string };
+    | { readonly success: false; readonly cause: string };
 
 export const getUsernameQueryOptions = (uuid: string) =>
     queryOptions({

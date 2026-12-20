@@ -55,7 +55,7 @@ func MakeGetAccountByUsernameHandler(
 		)
 
 		handleError := func(ctx context.Context, cause string, statusCode int) {
-			response, err := makeErrorAccountResponseForUsername(ctx, username, cause)
+			response, err := makeErrorAccountResponse(ctx, cause)
 			if err != nil {
 				reporting.Report(ctx, fmt.Errorf("failed to marshal error response: %w", err))
 				w.Header().Set("Content-Type", "application/json")
@@ -80,7 +80,6 @@ func MakeGetAccountByUsernameHandler(
 
 		usernameLength := len(username)
 		if usernameLength == 0 || usernameLength > 100 {
-			username = "<invalid>"
 			handleError(ctx, "invalid username length", http.StatusBadRequest)
 			return
 		}
@@ -149,6 +148,8 @@ func makeSuccessAccountResponse(ctx context.Context, account domain.Account) ([]
 	return makeAccountResponse(ctx, account.Username, true, account.UUID, "")
 }
 
-func makeErrorAccountResponseForUsername(ctx context.Context, username string, cause string) ([]byte, error) {
-	return makeAccountResponse(ctx, username, false, "", cause)
+// The response does not echo the requested username or uuid: it can be
+// invalid UTF-8, which the JSON encoder rejects.
+func makeErrorAccountResponse(ctx context.Context, cause string) ([]byte, error) {
+	return makeAccountResponse(ctx, "", false, "", cause)
 }
