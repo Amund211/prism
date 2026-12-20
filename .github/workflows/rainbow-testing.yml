@@ -96,7 +96,7 @@ jobs:
             - name: Install dependencies
               run: pnpm install --frozen-lockfile
 
-            - name: Write build info
+            - name: Write build info, if present
               env:
                   CLIENT_BUILD_KEY: ${{ secrets.CLIENT_BUILD_KEY }}
                   CLIENT_TIME_KEY: ${{ secrets.RAINBOW_CLIENT_TIME_KEY }}

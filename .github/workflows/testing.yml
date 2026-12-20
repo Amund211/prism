@@ -223,7 +223,7 @@ jobs:
           grep -qw x86_64 <<< "$archs"
           grep -qw arm64 <<< "$archs"
 
-      - name: Write build info
+      - name: Write build info, if present
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           CLIENT_BUILD_KEY: ${{ secrets.CLIENT_BUILD_KEY }}
