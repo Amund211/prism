@@ -21,8 +21,11 @@ from prism.overlay.state import OverlayState
 from prism.overlay.tabcap.capture import Grabber
 from prism.overlay.tabcap.policy import (
     CAPTURE_DELAYS_MS,
-    burst_origin,
+    MAX_NO_TAB_STREAK,
+    RunRecord,
+    after_read,
     known_names,
+    should_run,
 )
 from prism.overlay.tabcap.screenshot import Team, from_bgra
 from prism.overlay.tabcap.store import Capture, CaptureStore, make_record, stem
@@ -54,6 +57,30 @@ def _load_read_teams() -> tuple["ReadTeams", str]:  # pragma: nocover
     # Fail here, not on each Tab press, if onnxruntime is missing (Python 3.15)
     session()
     return read_teams_timed, sha256()
+
+
+def _lower_thread_priority() -> None:  # pragma: nocover
+    """Give the game the CPU first: reads can take a few hundred ms"""
+    try:
+        if sys.platform == "win32":
+            import ctypes
+
+            THREAD_PRIORITY_BELOW_NORMAL = -1
+            kernel32 = ctypes.windll.kernel32
+            kernel32.GetCurrentThread.restype = ctypes.c_void_p
+            kernel32.SetThreadPriority.argtypes = [ctypes.c_void_p, ctypes.c_int]
+            if not kernel32.SetThreadPriority(
+                kernel32.GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL
+            ):
+                logger.warning("Tabcap: SetThreadPriority failed")
+        elif sys.platform == "linux":
+            # Linux nice values are per thread
+            tid = threading.get_native_id()
+            os.setpriority(
+                os.PRIO_PROCESS, tid, os.getpriority(os.PRIO_PROCESS, tid) + 5
+            )
+    except Exception:
+        logger.exception("Tabcap: failed to lower the thread priority")
 
 
 def capture_supported() -> bool:  # pragma: nocover
@@ -90,7 +117,7 @@ class TabcapWorker:  # pragma: nocover
         # (press number, monotonic press time, wall press time)
         self._pending: tuple[int, float, datetime] | None = None
         # Worker thread only
-        self._last_capture: float | None = None
+        self._record = RunRecord(None)
         self._model_sha256 = ""
 
     def start(self) -> None:
@@ -112,6 +139,7 @@ class TabcapWorker:  # pragma: nocover
             self._cond.notify()
 
     def _run(self) -> None:
+        _lower_thread_priority()
         try:
             grabber = Grabber()
             read_teams, self._model_sha256 = _load_read_teams()
@@ -154,30 +182,57 @@ class TabcapWorker:  # pragma: nocover
         pressed_at: float,
         pressed_at_wall: datetime,
     ) -> None:
-        origin = burst_origin(pressed_at=pressed_at, last_capture=self._last_capture)
+        # A Tab held across the game start gives no read: the press is
+        # skipped while the game id is None. We may capture again on the
+        # game start while Tab is held.
+        if not should_run(self._record, self.get_state()):
+            logger.info("Tabcap: outside a game or run limit reached, skipping")
+            return
 
+        tab_found = False
+        read: tuple[float | None, list[str], dict[str, Team]] | None = None
         for attempt, delay_ms in enumerate(CAPTURE_DELAYS_MS):
-            if not self._wait_until(origin + delay_ms / 1000, press_id):
-                return
+            if not self._wait_until(pressed_at + delay_ms / 1000, press_id):
+                break
 
             # The game at the time of the screenshot, not at the press.
             # A press right at game start can still read None and the burst
             # stops. We may improve this: capture again while Tab is held
             # across the game start, or accept reads outside a detected game.
             state = self.get_state()
-            self._last_capture = time.monotonic()
-            teams = self._capture(
+            known = known_names(state)
+            teams, found = self._capture(
                 grabber,
                 read_teams,
-                known_names(state),
+                known,
                 pressed_at=pressed_at,
                 pressed_at_wall=pressed_at_wall,
                 attempt=attempt,
                 delay_ms=delay_ms,
             )
+            tab_found = tab_found or found
+            read = (state.last_game_start, known, teams)
             if teams:
                 self.put_event(TabcapReadEvent(state.last_game_start, teams))
-                return
+                break
+
+        if read is None:
+            return  # Released before the first screenshot
+
+        game_start, known, teams = read
+        self._record = after_read(
+            self._record,
+            game_start=game_start,
+            tab_found=tab_found,
+            known=known,
+            teams=teams,
+        )
+        if self._record.no_tab_streak == MAX_NO_TAB_STREAK:
+            logger.warning(
+                f"Tabcap: no tab list in {MAX_NO_TAB_STREAK} presses in a row, "
+                "stopping for this game. Is the show on tab key the key of the "
+                "player list in the game?"
+            )
 
     def _capture(
         self,
@@ -189,7 +244,8 @@ class TabcapWorker:  # pragma: nocover
         pressed_at_wall: datetime,
         attempt: int,
         delay_ms: int,
-    ) -> dict[str, Team]:
+    ) -> tuple[dict[str, Team], bool]:
+        """The teams, and if the tab list was found"""
         actual_delay_ms = (time.monotonic() - pressed_at) * 1000
         start = time.perf_counter()
         capture = grabber.grab_all()
@@ -210,6 +266,7 @@ class TabcapWorker:  # pragma: nocover
         read_ms = _ms(start)
 
         teams = result.teams if result is not None else {}
+        tab_found = result is not None and result.tab_found
         logger.info(
             f"Tabcap: {len(teams)} teams of {len(known)} known, read {read_ms:.0f} ms"
         )
@@ -227,7 +284,7 @@ class TabcapWorker:  # pragma: nocover
                     image_size=(capture.width, capture.height),
                     known=known,
                     finder=result.finder if result is not None else None,
-                    tab_found=result is not None and result.tab_found,
+                    tab_found=tab_found,
                     rows=result.rows if result is not None else [],
                     teams=teams,
                     error=error,
@@ -244,7 +301,7 @@ class TabcapWorker:  # pragma: nocover
             except Exception:
                 logger.exception("Tabcap: failed to queue the capture")
 
-        return teams
+        return teams, tab_found
 
 
 def _ms(start: float) -> float:  # pragma: nocover
