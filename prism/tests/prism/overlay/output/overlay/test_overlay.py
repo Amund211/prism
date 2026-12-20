@@ -10,7 +10,13 @@ from prism.overlay.output.config import (
     RatingConfigCollection,
     read_rating_config_collection_dict,
 )
-from prism.overlay.output.overlay.utils import OverlayRowData, player_to_row
+from prism.overlay.output.overlay.utils import (
+    OverlayRowData,
+    player_to_row,
+    tab_name,
+    with_team_color,
+)
+from prism.overlay.tabcap.screenshot import Team
 from prism.player import (
     KnownPlayer,
     NickedPlayer,
@@ -430,3 +436,57 @@ def test_stats_to_row(player: Player, row: OverlayRowData) -> None:
     username, stats = player_to_row(player, rating_configs)
     assert username == row[0]
     assert stats == row[1]
+
+
+@pytest.mark.parametrize(
+    "team, color",
+    (
+        ("red", MinecraftColor.RED),
+        ("blue", MinecraftColor.BLUE),
+        ("green", MinecraftColor.GREEN),
+        ("yellow", MinecraftColor.YELLOW),
+        ("aqua", MinecraftColor.AQUA),
+        ("white", MinecraftColor.WHITE),
+        ("pink", MinecraftColor.LIGHT_PURPLE),
+        ("gray", MinecraftColor.GRAY),
+        (None, white),
+    ),
+)
+def test_with_team_color(team: Team | None, color: str) -> None:
+    player = create_known_player(
+        CURRENT_TIME_MS, playerdata={}, username="Player1", uuid="uuid1"
+    )
+    nickname, stats = player_to_row(player, rating_configs)
+    new_nickname, new_stats = with_team_color((nickname, stats), team)
+    assert new_nickname == nickname
+    assert new_stats.username == CellValue.monochrome(stats.username.text, color)
+    assert new_stats.stars == stats.stars
+
+
+@pytest.mark.parametrize(
+    "player, name",
+    (
+        (
+            create_known_player(
+                CURRENT_TIME_MS, playerdata={}, username="Player1", uuid="uuid1"
+            ),
+            "Player1",
+        ),
+        (
+            create_known_player(
+                CURRENT_TIME_MS,
+                playerdata={},
+                username="Player1",
+                uuid="uuid1",
+                nick="Player2",
+            ),
+            "Player2",
+        ),
+        (NickedPlayer(nick="Player2"), "Player2"),
+        (PendingPlayer(username="Player1"), "Player1"),
+        (UnknownPlayer(username="Player1"), "Player1"),
+    ),
+)
+def test_tab_name(player: Player, name: str) -> None:
+    """The tab list shows the nick of a denicked player"""
+    assert tab_name(player) == name

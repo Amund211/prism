@@ -10,7 +10,12 @@ from prism.overlay.directories import CACHE_DIR
 from prism.overlay.microsoft_account import MicrosoftAccount
 from prism.overlay.output.cells import InfoCellValue
 from prism.overlay.output.overlay.stats_overlay import StatsOverlay
-from prism.overlay.output.overlay.utils import OverlayRowData, player_to_row
+from prism.overlay.output.overlay.utils import (
+    OverlayRowData,
+    player_to_row,
+    tab_name,
+    with_team_color,
+)
 from prism.overlay.rating import sort_players
 from prism.overlay.tabcap.store import CaptureStore
 from prism.overlay.tabcap.worker import TabcapWorker, capture_supported
@@ -144,9 +149,14 @@ def run_overlay(
         state = controller.state
 
         new_players = get_stat_list(controller)
+        # Read after get_stat_list took the redraw flag, so a new read is not lost
+        teams = dict(controller.state.teams)
         new_rows = (
             [
-                player_to_row(player, controller.settings.rating_configs)
+                with_team_color(
+                    player_to_row(player, controller.settings.rating_configs),
+                    teams.get(tab_name(player)),
+                )
                 for player in new_players
             ]
             if new_players is not None
