@@ -133,8 +133,7 @@ func TestMakeGetAccountByUsernameHandler(t *testing.T) {
 		require.NotNil(t, parsed.Success)
 		require.False(t, *parsed.Success)
 		require.Nil(t, parsed.UUID)
-		require.NotNil(t, parsed.Username)
-		require.Equal(t, username, *parsed.Username)
+		require.Nil(t, parsed.Username)
 		require.NotNil(t, parsed.Cause)
 		require.Contains(t, *parsed.Cause, "not found")
 
@@ -159,8 +158,7 @@ func TestMakeGetAccountByUsernameHandler(t *testing.T) {
 		require.NotNil(t, parsed.Success)
 		require.False(t, *parsed.Success)
 		require.Nil(t, parsed.UUID)
-		require.NotNil(t, parsed.Username)
-		require.Equal(t, username, *parsed.Username)
+		require.Nil(t, parsed.Username)
 		require.NotNil(t, parsed.Cause)
 		require.Contains(t, *parsed.Cause, "temporarily unavailable")
 
@@ -185,8 +183,7 @@ func TestMakeGetAccountByUsernameHandler(t *testing.T) {
 		require.NotNil(t, parsed.Success)
 		require.False(t, *parsed.Success)
 		require.Nil(t, parsed.UUID)
-		require.NotNil(t, parsed.Username)
-		require.Equal(t, "<invalid>", *parsed.Username)
+		require.Nil(t, parsed.Username)
 		require.NotNil(t, parsed.Cause)
 		require.Contains(t, *parsed.Cause, "invalid username length")
 
@@ -247,6 +244,7 @@ func TestMakeGetAccountByUsernameHandler(t *testing.T) {
 		"Steve#8",
 		"abcdefghijklmnopqrstuvwxyz",
 		"a\tb",
+		"\xff\xfekNTsWby9FdtT",
 	} {
 		t.Run("rejects invalid username "+invalidUsername, func(t *testing.T) {
 			t.Parallel()
@@ -266,6 +264,7 @@ func TestMakeGetAccountByUsernameHandler(t *testing.T) {
 			require.False(t, *parsed.Success)
 			require.NotNil(t, parsed.Cause)
 			require.Equal(t, "invalid username", *parsed.Cause)
+			require.Nil(t, parsed.Username)
 
 			require.False(t, *called)
 		})

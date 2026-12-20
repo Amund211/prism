@@ -215,6 +215,14 @@ func TestTagsFromUrchinResponse(t *testing.T) {
 			tags: domain.Tags{},
 			seen: urchinTagCollection{},
 		},
+		{
+			name: "invalid utf-8 in reason (synthetic)",
+			response: `{"uuid": "0123456789abcdef0123456789abcdef",` +
+				`"displayname": "§7anonymized` + "\xff" + `",` +
+				`"tags": [{"tag_type": "sniper", "reason": "bad ` + "\xfe\xff" + ` bytes"}]}`,
+			tags: domain.Tags{}.AddSniping(domain.TagSeverityHigh).AddCheating(domain.TagSeverityMedium),
+			seen: urchinTagCollection{sniper: true},
+		},
 	}
 
 	for _, c := range cases {

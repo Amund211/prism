@@ -140,7 +140,6 @@ export const handlers = [
         if (user === null) {
             const response: APIUsernameResponse = {
                 success: false,
-                uuid,
                 cause: "not found",
             };
             return HttpResponse.json(response, { status: 404 });
@@ -163,7 +162,6 @@ export const handlers = [
         if (user === null) {
             const response: APIUUIDResponse = {
                 success: false,
-                username,
                 cause: "not found",
             };
             return HttpResponse.json(response, { status: 404 });

@@ -165,8 +165,7 @@ func TestMakeGetAccountByUUIDHandler(t *testing.T) {
 		require.NotNil(t, parsed.Success)
 		require.False(t, *parsed.Success)
 		require.Nil(t, parsed.Username)
-		require.NotNil(t, parsed.UUID)
-		require.Equal(t, uuid, *parsed.UUID)
+		require.Nil(t, parsed.UUID)
 		require.NotNil(t, parsed.Cause)
 		require.Contains(t, *parsed.Cause, "not found")
 
@@ -191,8 +190,7 @@ func TestMakeGetAccountByUUIDHandler(t *testing.T) {
 		require.NotNil(t, parsed.Success)
 		require.False(t, *parsed.Success)
 		require.Nil(t, parsed.Username)
-		require.NotNil(t, parsed.UUID)
-		require.Equal(t, uuid, *parsed.UUID)
+		require.Nil(t, parsed.UUID)
 		require.NotNil(t, parsed.Cause)
 		require.Contains(t, *parsed.Cause, "temporarily unavailable")
 
@@ -200,31 +198,32 @@ func TestMakeGetAccountByUUIDHandler(t *testing.T) {
 		require.Equal(t, "application/json", w.Result().Header.Get("Content-Type"))
 	})
 
-	t.Run("invalid uuid", func(t *testing.T) {
-		t.Parallel()
+	for _, invalidUUID := range []string{"not-a-uuid", "\xff\xfe-not-utf8"} {
+		t.Run("invalid uuid "+invalidUUID, func(t *testing.T) {
+			t.Parallel()
 
-		getAccountByUUID, called := makeGetAccountByUUID(t, uuid, domain.Account{}, domain.ErrTemporarilyUnavailable)
-		handler := makeGetAccountByUUIDHandler(getAccountByUUID)
+			getAccountByUUID, called := makeGetAccountByUUID(t, uuid, domain.Account{}, domain.ErrTemporarilyUnavailable)
+			handler := makeGetAccountByUUIDHandler(getAccountByUUID)
 
-		req := makeRequest("not-a-uuid")
-		w := httptest.NewRecorder()
+			req := makeRequest(invalidUUID)
+			w := httptest.NewRecorder()
 
-		handler.ServeHTTP(w, req)
+			handler.ServeHTTP(w, req)
 
-		require.Equal(t, http.StatusBadRequest, w.Code)
-		body := w.Body.String()
-		parsed := parseResponse(t, body)
-		require.NotNil(t, parsed.Success)
-		require.False(t, *parsed.Success)
-		require.Nil(t, parsed.Username)
-		require.NotNil(t, parsed.UUID)
-		require.Equal(t, "not-a-uuid", *parsed.UUID)
-		require.NotNil(t, parsed.Cause)
-		require.Contains(t, *parsed.Cause, "invalid uuid")
+			require.Equal(t, http.StatusBadRequest, w.Code)
+			body := w.Body.String()
+			parsed := parseResponse(t, body)
+			require.NotNil(t, parsed.Success)
+			require.False(t, *parsed.Success)
+			require.Nil(t, parsed.Username)
+			require.Nil(t, parsed.UUID)
+			require.NotNil(t, parsed.Cause)
+			require.Contains(t, *parsed.Cause, "invalid uuid")
 
-		require.False(t, *called)
-		require.Equal(t, "application/json", w.Result().Header.Get("Content-Type"))
-	})
+			require.False(t, *called)
+			require.Equal(t, "application/json", w.Result().Header.Get("Content-Type"))
+		})
+	}
 
 	t.Run("returns cors headers", func(t *testing.T) {
 		t.Parallel()

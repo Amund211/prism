@@ -2,6 +2,7 @@ package tagprovider
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
@@ -298,7 +299,8 @@ func tagsFromUrchinResponse(ctx context.Context, statusCode int, data []byte, us
 	}
 
 	var response urchinResponse
-	if err := json.Unmarshal(data, &response); err != nil {
+	// Free-text fields (e.g. reason) can hold invalid UTF-8. It becomes U+FFFD.
+	if err := json.Unmarshal(data, &response, jsontext.AllowInvalidUTF8(true)); err != nil {
 		return domain.Tags{}, urchinTagCollection{}, fmt.Errorf("failed to parse urchin response: %w", err)
 	}
 
