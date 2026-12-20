@@ -1,10 +1,12 @@
+import base64
+import json
 import sys
 from collections.abc import Iterator
 from types import SimpleNamespace
 
 import pytest
 
-from prism.flashlight import build_info
+from prism.flashlight import build_info, build_info_defaults
 from prism.flashlight.build_info import (
     build_info_from,
     client_time_from,
@@ -62,11 +64,34 @@ def test_build_info_from(module: object, expected: str | None) -> None:
     assert build_info_from(module) == expected
 
 
-def test_module_absent(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_default_build_info(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(sys.modules, "prism._build_info", None)
-    assert build_info.load_module() is None
-    assert get_build_info() is None
-    assert get_client_time(1766000000) is None
+    assert build_info.load_module() is build_info_defaults
+    assert get_build_info() == build_info_defaults.BUILD
+    assert get_client_time(1766000000) == client_time_from(
+        build_info_defaults.KEY, "prism:0", 1766000000
+    )
+
+
+def test_default_build_info_for_empty_module(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(sys.modules, "prism._build_info", SimpleNamespace())
+    assert build_info.load_module() is build_info_defaults
+    assert get_build_info() == build_info_defaults.BUILD
+
+
+def test_default_build_info_values() -> None:
+    assert build_info_defaults.KEY_ID == "prism:0"
+    client_time = client_time_from(
+        build_info_defaults.KEY, build_info_defaults.KEY_ID, 1766000000
+    )
+    assert client_time is not None
+    assert client_time.startswith("prism.0.1766000000.")
+
+    encoded, _, mac = build_info_defaults.BUILD.partition(".")
+    payload = json.loads(base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)))
+    assert payload["c"] == "prism"
+    assert payload["k"] == "prism:0"
+    assert len(mac) == 43
 
 
 def test_module_present(monkeypatch: pytest.MonkeyPatch) -> None:

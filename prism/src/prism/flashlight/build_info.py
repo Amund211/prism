@@ -1,8 +1,4 @@
-"""Optional build info sent to flashlight.
-
-Experimental and not in use yet. Release builds include a generated
-prism/_build_info.py; other builds don't, and then nothing is sent.
-"""
+"""Build info sent to flashlight. Experimental and not in use yet."""
 
 import base64
 import binascii
@@ -12,13 +8,18 @@ import hmac
 import importlib
 from types import ModuleType
 
+from prism.flashlight import build_info_defaults
+
 
 @functools.cache
-def load_module() -> ModuleType | None:
+def load_module() -> ModuleType:
     try:
-        return importlib.import_module("prism._build_info")
+        module = importlib.import_module("prism._build_info")
     except ImportError:
-        return None
+        return build_info_defaults
+    if build_info_from(module) is None:
+        return build_info_defaults
+    return module
 
 
 def build_info_from(module: object) -> str | None:

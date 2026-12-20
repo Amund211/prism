@@ -1,8 +1,7 @@
-"""Write optional client build info for prism and rainbow builds.
+"""Write experimental build info.
 
 Reads CLIENT_BUILD_KEY (base64) and CLIENT_TIME_KEY ("<version> <base64>")
-from the environment. Missing values are skipped, so builds without them
-(forks, local builds) simply ship without build info.
+from the environment. Missing values are skipped.
 """
 
 import argparse

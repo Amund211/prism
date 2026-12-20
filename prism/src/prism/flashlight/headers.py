@@ -20,7 +20,7 @@ def make_flashlight_client_headers() -> dict[str, str]:
         "X-Client-Version": VERSION_STRING,
     }
 
-    # Optional and experimental, see build_info.py
+    # Experimental, see build_info.py
     build_info = get_build_info()
     if build_info is not None:
         headers["X-Client-Build"] = build_info

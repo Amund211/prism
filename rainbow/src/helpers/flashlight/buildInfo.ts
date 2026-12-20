@@ -1,8 +1,6 @@
 import { env } from "#env.ts";
 
-// Optional build info sent to flashlight. Experimental and not in use yet.
-// Deploys get the VITE_CLIENT_* values from CI; other builds don't, and then
-// nothing is sent.
+// Build info sent to flashlight. Experimental and not in use yet.
 
 export const buildInfoFrom = (value: string | undefined): string | undefined =>
     value === undefined || value === "" ? undefined : value;
