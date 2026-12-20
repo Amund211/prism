@@ -1,12 +1,13 @@
 import functools
 import operator
-from collections.abc import Set
+from collections.abc import Callable, Sequence, Set
 from typing import TYPE_CHECKING, Literal, assert_never
 
 from prism.player import KnownPlayer, Player, Tags
 
 if TYPE_CHECKING:  # pragma: no coverage
     from prism.overlay.output.cells import ColumnName
+    from prism.overlay.tabcap.screenshot import Team
 
 GamemodeName = Literal["overall", "solo", "doubles", "threes", "fours"]
 
@@ -89,6 +90,31 @@ def rate_player(
         stat = 0 if column == "username" else float("-inf")
 
     return (is_enemy, player.stats_unknown, tags_rating, stat)
+
+
+def group_by_teams(
+    players: Sequence[Player],
+    team_of: "Callable[[Player], Team | None]",
+    party_members: Set[str],
+) -> list[Player]:
+    """
+    Put players of the same team next to each other.
+
+    `players` must be sorted. A team takes the place of its best player.
+    A player with no team is a team of one.
+    Teams with a party member go last, as `sort_players` puts the party last.
+    """
+    groups: dict[object, list[Player]] = {}
+    for index, player in enumerate(players):
+        team = team_of(player)
+        groups.setdefault(index if team is None else team, []).append(player)
+
+    def has_party_member(group: list[Player]) -> bool:
+        return any(player.username in party_members for player in group)
+
+    # Stable sort: the order of the best players stays within each part
+    ordered = sorted(groups.values(), key=has_party_member)
+    return [player for group in ordered for player in group]
 
 
 def sort_players(
