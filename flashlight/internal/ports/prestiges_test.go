@@ -80,7 +80,7 @@ func TestGetPrestigesHandler(t *testing.T) {
 			return domain.User{}, nil
 		}
 
-		handler, stop := ports.MakeGetPrestigesHandler(findMilestoneAchievements, stubRegisterUserVisit, allowedOrigins, logger, sentryMiddleware, emptyBlocklistConfig)
+		handler, stop := ports.MakeGetPrestigesHandler(findMilestoneAchievements, stubRegisterUserVisit, allowedOrigins, logger, sentryMiddleware, sentryMiddleware, emptyBlocklistConfig)
 		t.Cleanup(stop)
 
 		req := makeRequest(rawPlayerUUID)
@@ -115,7 +115,7 @@ func TestGetPrestigesHandler(t *testing.T) {
 			return domain.User{}, nil
 		}
 
-		handler, stop := ports.MakeGetPrestigesHandler(makeAssertNotCalled(t), stubRegisterUserVisit, allowedOrigins, logger, sentryMiddleware, emptyBlocklistConfig)
+		handler, stop := ports.MakeGetPrestigesHandler(makeAssertNotCalled(t), stubRegisterUserVisit, allowedOrigins, logger, sentryMiddleware, sentryMiddleware, emptyBlocklistConfig)
 		t.Cleanup(stop)
 
 		req := makeRequest("invalid-uuid")
@@ -135,7 +135,7 @@ func TestGetPrestigesHandler(t *testing.T) {
 			return domain.User{}, nil
 		}
 
-		handler, stop := ports.MakeGetPrestigesHandler(makeAssertNotCalled(t), stubRegisterUserVisit, allowedOrigins, logger, sentryMiddleware, emptyBlocklistConfig)
+		handler, stop := ports.MakeGetPrestigesHandler(makeAssertNotCalled(t), stubRegisterUserVisit, allowedOrigins, logger, sentryMiddleware, sentryMiddleware, emptyBlocklistConfig)
 		t.Cleanup(stop)
 
 		req := httptest.NewRequestWithContext(t.Context(), "GET", "/v1/prestiges", nil)

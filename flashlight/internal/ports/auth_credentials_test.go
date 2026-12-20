@@ -55,7 +55,7 @@ func bearerFor(tier domain.AuthSessionIdentityType) func(http.HandlerFunc) http.
 
 func newCredentialsHandler(t *testing.T, list app.ListMicrosoftSignIns, bearer func(http.HandlerFunc) http.HandlerFunc, logger *slog.Logger) http.HandlerFunc {
 	t.Helper()
-	handler, stop := ports.MakeAuthCredentialsHandler(list, authTestOrigins(t), logger, noopAuthMiddleware, bearer, emptyBlocklistConfig)
+	handler, stop := ports.MakeAuthCredentialsHandler(list, authTestOrigins(t), logger, noopAuthMiddleware, noopAuthMiddleware, bearer, emptyBlocklistConfig)
 	t.Cleanup(stop)
 	return handler
 }

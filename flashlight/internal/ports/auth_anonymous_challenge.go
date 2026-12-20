@@ -49,6 +49,7 @@ func MakeAnonymousChallengeHandler(
 	allowedOrigins *DomainSuffixes,
 	rootLogger *slog.Logger,
 	sentryMiddleware func(http.HandlerFunc) http.HandlerFunc,
+	clientBuildMiddleware func(http.HandlerFunc) http.HandlerFunc,
 	blocklistConfig BlocklistConfig,
 ) (http.HandlerFunc, func()) {
 	// Same budget as the login endpoint it feeds: the handshake is one
@@ -74,6 +75,7 @@ func MakeAnonymousChallengeHandler(
 	middleware := ComposeMiddlewares(
 		NewRequestLoggerMiddleware(rootLogger),
 		sentryMiddleware,
+		clientBuildMiddleware,
 		BuildBlocklistMiddleware(blocklistConfig),
 		buildMetricsMiddleware("auth-anonymous-challenge"),
 		NewReportingMetaMiddleware("auth-anonymous-challenge"),

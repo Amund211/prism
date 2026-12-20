@@ -36,6 +36,7 @@ func MakeAuthCredentialsHandler(
 	allowedOrigins *DomainSuffixes,
 	rootLogger *slog.Logger,
 	sentryMiddleware func(http.HandlerFunc) http.HandlerFunc,
+	clientBuildMiddleware func(http.HandlerFunc) http.HandlerFunc,
 	bearerAuthMiddleware func(http.HandlerFunc) http.HandlerFunc,
 	blocklistConfig BlocklistConfig,
 ) (http.HandlerFunc, func()) {
@@ -53,6 +54,7 @@ func MakeAuthCredentialsHandler(
 	middleware := ComposeMiddlewares(
 		NewRequestLoggerMiddleware(rootLogger),
 		sentryMiddleware,
+		clientBuildMiddleware,
 		BuildBlocklistMiddleware(blocklistConfig),
 		buildMetricsMiddleware("auth-credentials"),
 		NewReportingMetaMiddleware("auth-credentials"),

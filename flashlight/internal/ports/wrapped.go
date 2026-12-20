@@ -181,6 +181,7 @@ func MakeGetWrappedHandler(
 	allowedOrigins *DomainSuffixes,
 	rootLogger *slog.Logger,
 	sentryMiddleware func(http.HandlerFunc) http.HandlerFunc,
+	clientBuildMiddleware func(http.HandlerFunc) http.HandlerFunc,
 	bearerAuthMiddleware func(http.HandlerFunc) http.HandlerFunc,
 	blocklistConfig BlocklistConfig,
 ) (http.HandlerFunc, func()) {
@@ -193,6 +194,7 @@ func MakeGetWrappedHandler(
 	middleware := ComposeMiddlewares(
 		NewRequestLoggerMiddleware(rootLogger),
 		sentryMiddleware,
+		clientBuildMiddleware,
 		BuildBlocklistMiddleware(blocklistConfig),
 		buildMetricsMiddleware("wrapped"),
 		NewReportingMetaMiddleware("wrapped"),

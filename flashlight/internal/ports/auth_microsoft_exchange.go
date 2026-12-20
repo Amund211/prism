@@ -65,6 +65,7 @@ func MakeMicrosoftSignInExchangeHandler(
 	allowedOrigins *DomainSuffixes,
 	rootLogger *slog.Logger,
 	sentryMiddleware func(http.HandlerFunc) http.HandlerFunc,
+	clientBuildMiddleware func(http.HandlerFunc) http.HandlerFunc,
 	blocklistConfig BlocklistConfig,
 ) (http.HandlerFunc, func()) {
 	ipRateLimiter, stop := newMicrosoftSignInIPLimiter()
@@ -72,6 +73,7 @@ func MakeMicrosoftSignInExchangeHandler(
 	middleware := ComposeMiddlewares(
 		NewRequestLoggerMiddleware(rootLogger),
 		sentryMiddleware,
+		clientBuildMiddleware,
 		BuildBlocklistMiddleware(blocklistConfig),
 		buildMetricsMiddleware("auth-microsoft-exchange"),
 		NewReportingMetaMiddleware("auth-microsoft-exchange"),

@@ -24,14 +24,14 @@ const flowCookieName = "__Host-fl_flow"
 
 func newMicrosoftStartHandler(t *testing.T, start app.StartMicrosoftSignIn, blocklistConfig ports.BlocklistConfig) http.HandlerFunc {
 	t.Helper()
-	handler, stop := ports.MakeMicrosoftSignInStartHandler(start, authTestOrigins(t), authTestLogger, noopAuthMiddleware, blocklistConfig)
+	handler, stop := ports.MakeMicrosoftSignInStartHandler(start, authTestOrigins(t), authTestLogger, noopAuthMiddleware, noopAuthMiddleware, blocklistConfig)
 	t.Cleanup(stop)
 	return handler
 }
 
 func newMicrosoftCallbackHandler(t *testing.T, finish app.FinishMicrosoftSignIn, logger *slog.Logger, sentryMiddleware func(http.HandlerFunc) http.HandlerFunc) http.HandlerFunc {
 	t.Helper()
-	handler, stop := ports.MakeMicrosoftSignInCallbackHandler(finish, logger, sentryMiddleware, emptyBlocklistConfig)
+	handler, stop := ports.MakeMicrosoftSignInCallbackHandler(finish, logger, sentryMiddleware, noopAuthMiddleware, emptyBlocklistConfig)
 	t.Cleanup(stop)
 	return handler
 }
@@ -154,7 +154,7 @@ func TestMicrosoftSignInStartHandler(t *testing.T) {
 	t.Run("the nonce and challenge stay out of the log", func(t *testing.T) {
 		t.Parallel()
 		var logs bytes.Buffer
-		handler, stop := ports.MakeMicrosoftSignInStartHandler(startReturning(testStart, nil, nil), authTestOrigins(t), slog.New(slog.NewJSONHandler(&logs, nil)), noopAuthMiddleware, emptyBlocklistConfig)
+		handler, stop := ports.MakeMicrosoftSignInStartHandler(startReturning(testStart, nil, nil), authTestOrigins(t), slog.New(slog.NewJSONHandler(&logs, nil)), noopAuthMiddleware, noopAuthMiddleware, emptyBlocklistConfig)
 		t.Cleanup(stop)
 
 		for _, ret := range []string{"http%3A%2F%2F127.0.0.1%3A52345%2Fcallback", "https%3A%2F%2Fevil.com"} {

@@ -115,6 +115,7 @@ func MakeAnonymousLoginHandler(
 	allowedOrigins *DomainSuffixes,
 	rootLogger *slog.Logger,
 	sentryMiddleware func(http.HandlerFunc) http.HandlerFunc,
+	clientBuildMiddleware func(http.HandlerFunc) http.HandlerFunc,
 	blocklistConfig BlocklistConfig,
 ) (http.HandlerFunc, func()) {
 	// A login is cheap now that it touches no database — one HMAC to verify
@@ -145,6 +146,7 @@ func MakeAnonymousLoginHandler(
 	middleware := ComposeMiddlewares(
 		NewRequestLoggerMiddleware(rootLogger),
 		sentryMiddleware,
+		clientBuildMiddleware,
 		BuildBlocklistMiddleware(blocklistConfig),
 		buildMetricsMiddleware("auth-anonymous-login"),
 		NewReportingMetaMiddleware("auth-anonymous-login"),

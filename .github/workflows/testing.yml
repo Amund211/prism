@@ -12,6 +12,7 @@ on:
     paths:
       - "prism/**"
       - ".github/workflows/testing.yml"
+      - ".github/scripts/client_build_info.py"
   # Release binaries are downloaded from the run of the push to main
   push:
     branches:
@@ -19,6 +20,7 @@ on:
     paths:
       - "prism/**"
       - ".github/workflows/testing.yml"
+      - ".github/scripts/client_build_info.py"
   workflow_dispatch:
 
 jobs:
@@ -220,6 +222,14 @@ jobs:
           echo "$archs"
           grep -qw x86_64 <<< "$archs"
           grep -qw arm64 <<< "$archs"
+
+      - name: Write build info
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          CLIENT_BUILD_KEY: ${{ secrets.CLIENT_BUILD_KEY }}
+          CLIENT_TIME_KEY: ${{ secrets.PRISM_CLIENT_TIME_KEY }}
+          SHA: ${{ github.sha }}
+        run: python ../.github/scripts/client_build_info.py --client prism --version "$VERSION_STRING" --os "$OS_NAME" --sha "$SHA" --format python > src/prism/_build_info.py
 
       - name: Build binary with pyinstaller
         run: |

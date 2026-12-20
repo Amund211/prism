@@ -114,6 +114,17 @@ spec:
             secretKeyRef:
               name: "${AUTH_FLOW_SIGNING_KEYS_KEY}"
               key: "latest"
+        # Experimental client build/clock headers, logged only.
+        - name: "CLIENT_BUILD_KEYS"
+          valueFrom:
+            secretKeyRef:
+              name: "flashlight-client-build-key"
+              key: "latest"
+        - name: "CLIENT_TIME_KEYS"
+          valueFrom:
+            secretKeyRef:
+              name: "flashlight-client-time-keys"
+              key: "latest"
         # The Entra app registration Microsoft sign-in runs against, one per
         # environment. The redirect URI must equal the one registered in
         # Entra byte for byte.

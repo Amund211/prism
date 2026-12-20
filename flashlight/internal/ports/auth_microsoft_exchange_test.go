@@ -30,7 +30,7 @@ var exchangeNow = time.Date(2026, 9, 27, 12, 0, 0, 0, time.UTC)
 
 func newMicrosoftExchangeHandler(t *testing.T, exchange app.ExchangeMicrosoftSignIn, logger *slog.Logger) http.HandlerFunc {
 	t.Helper()
-	handler, stop := ports.MakeMicrosoftSignInExchangeHandler(exchange, fixedNowFunc(exchangeNow), authTestOrigins(t), logger, noopAuthMiddleware, emptyBlocklistConfig)
+	handler, stop := ports.MakeMicrosoftSignInExchangeHandler(exchange, fixedNowFunc(exchangeNow), authTestOrigins(t), logger, noopAuthMiddleware, noopAuthMiddleware, emptyBlocklistConfig)
 	t.Cleanup(stop)
 	return handler
 }
