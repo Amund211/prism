@@ -13,7 +13,8 @@ from prism.overlay.output.overlay.stats_overlay import StatsOverlay
 from prism.overlay.output.overlay.utils import (
     OverlayRowData,
     player_to_row,
-    tab_name,
+    team_of,
+    teams_by_name,
     with_team_color,
 )
 from prism.overlay.rating import sort_players
@@ -150,12 +151,12 @@ def run_overlay(
 
         new_players = get_stat_list(controller)
         # Read after get_stat_list took the redraw flag, so a new read is not lost
-        teams = dict(controller.state.teams)
+        teams = teams_by_name(controller.state.teams)
         new_rows = (
             [
                 with_team_color(
                     player_to_row(player, controller.settings.rating_configs),
-                    teams.get(tab_name(player)),
+                    team_of(player, teams),
                 )
                 for player in new_players
             ]
