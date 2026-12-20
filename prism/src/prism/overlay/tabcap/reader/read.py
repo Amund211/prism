@@ -71,8 +71,18 @@ def read_tab(rgb: Array) -> list[tuple[str, Team | None]]:
 
 
 @dataclass(frozen=True, slots=True)
+class PlayerRead:
+    name: str
+    team: Team | None  # None: respawning, spectator or no token
+    snapped: bool  # True: a known name; False: a new name read from the row
+
+
+@dataclass(frozen=True, slots=True)
 class ReadResult:
     teams: dict[str, Team]
+    # In row order. NPC rows above the team rows are not players
+    players: list[PlayerRead]
+    unread: int  # player rows that gave no name
     finder: str  # front step finder that gave the rows
     tab_found: bool
     rows: list[RowRead]  # raw model reads
@@ -86,15 +96,18 @@ def read_teams(image: Screenshot, known: Iterable[str]) -> dict[str, Team]:
 
 
 def read_teams_timed(image: Screenshot, known: Iterable[str]) -> ReadResult:
-    """read_teams, with the raw rows and the time of each step"""
+    """read_teams, with the players (also the rows with no team), the raw
+    rows and the time of each step"""
     start = time.perf_counter()
     rgb = np.asarray(image.convert("RGB"))
     convert_ms = _ms(start)
     r = _rows(rgb)
     start = time.perf_counter()
-    teams = _teams(r.rows, r.logits, known)
+    players, unread = _players(r.rows, r.logits, known)
     return ReadResult(
-        teams=teams,
+        teams={p.name: p.team for p in players if p.team},
+        players=players,
+        unread=unread,
         finder=r.finder,
         tab_found=r.tab_found,
         rows=r.rows,
@@ -108,19 +121,26 @@ def read_teams_timed(image: Screenshot, known: Iterable[str]) -> ReadResult:
     )
 
 
-def _teams(
+def _players(
     rows: list[RowRead], logits: list[Array], known: Iterable[str]
-) -> dict[str, Team]:
-    teamed = [(i, t, n) for i, t, n in candidates(rows) if t]
+) -> tuple[list[PlayerRead], int]:
+    """U6 union on the team rows, then on the rows with no team. Team rows go
+    first so that the no-team rows do not change the teams."""
+    cands = candidates(rows)
     names = sorted(set(known))
-    out: dict[str, Team] = {}
-    used = set()
-    for a, j in snap([n for _, _, n in teamed], names):
-        out[names[j]] = teamed[a][1]
-        used.add(a)
-    for a, (i, t, n) in enumerate(teamed):
-        if a in used or n in out or not valid(n):
-            continue
-        if posterior(logits[i]) >= TAU:
-            out[n] = t
-    return out
+    by_row: dict[int, PlayerRead] = {}
+    taken: set[str] = set()
+    for group in ([c for c in cands if c[1]], [c for c in cands if not c[1]]):
+        free = [n for n in names if n not in taken]
+        for a, j in snap([n for _, _, n in group], free):
+            i, t, _ = group[a]
+            by_row[i] = PlayerRead(free[j], t, snapped=True)
+            taken.add(free[j])
+        for i, t, n in group:
+            if i in by_row or n in taken or not valid(n):
+                continue
+            if posterior(logits[i]) >= TAU:
+                by_row[i] = PlayerRead(n, t, snapped=False)
+                taken.add(n)
+    players = [by_row[i] for i, _, _ in cands if i in by_row]
+    return players, len(cands) - len(players)

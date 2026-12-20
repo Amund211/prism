@@ -352,6 +352,62 @@ def test_read_teams_timed_no_tab(monkeypatch: pytest.MonkeyPatch) -> None:
     assert result.teams == {}
     assert not result.tab_found
     assert result.rows == []
+    assert result.players == []
+    assert result.unread == 0
+
+
+def test_read_teams_timed_players(monkeypatch: pytest.MonkeyPatch) -> None:
+    image = Image.new("RGB", (40, 48))
+    fake_front(
+        monkeypatch,
+        [
+            "⑨ Golf_7 20",  # no team, snaps to Golf_78
+            "① Alpha_1 20",
+            "② Charli 9",  # snaps to Charlie
+            "③ Delta_4 20",  # not known, sure read
+            unsure("④ Echo_56 20", 3, "z"),  # not known, unsure: unread
+            "④ ab 20",  # invalid name: unread
+            "⑩ Fox_678",  # no team, not known, sure read
+            unsure("⑩ Hotel_9", 3, "z"),  # no team, unsure: unread
+        ],
+    )
+    result = read.read_teams_timed(image, ["Charlie", "Alpha_1", "Golf_78"])
+    assert result.players == [
+        read.PlayerRead("Golf_78", None, snapped=True),
+        read.PlayerRead("Alpha_1", "red", snapped=True),
+        read.PlayerRead("Charlie", "blue", snapped=True),
+        read.PlayerRead("Delta_4", "green", snapped=False),
+        read.PlayerRead("Fox_678", None, snapped=False),
+    ]
+    assert result.unread == 3
+    assert result.teams == {"Alpha_1": "red", "Charlie": "blue", "Delta_4": "green"}
+
+
+def test_read_teams_timed_no_team_snap_after_teams(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A team row snaps first: a no-team row does not take its known name"""
+    image = Image.new("RGB", (40, 48))
+    fake_front(
+        monkeypatch,
+        ["⑨ Alpha_1", "① Alpha_1 20", "② Bravo_23 20", "② Charli 9"],
+    )
+    result = read.read_teams_timed(image, ["Alpha_1"])
+    assert result.players == [
+        read.PlayerRead("Alpha_1", "red", snapped=True),
+        read.PlayerRead("Bravo_23", "blue", snapped=False),
+        read.PlayerRead("Charli", "blue", snapped=False),
+    ]
+    # The no-team row reads a name that is already taken
+    assert result.unread == 1
+
+
+def test_read_teams_timed_gate(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_front(monkeypatch, ["① Alpha_1 20", "② Bravo_23"])
+    result = read.read_teams_timed(Image.new("RGB", (40, 48)), ["Alpha_1"])
+    assert result.tab_found
+    assert result.players == []
+    assert result.unread == 0
 
 
 def test_read_teams_gate(monkeypatch: pytest.MonkeyPatch) -> None:

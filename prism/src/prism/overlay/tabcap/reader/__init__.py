@@ -6,10 +6,11 @@ Needs numpy, opencv and onnxruntime: import this package lazily.
 """
 
 from prism.overlay.tabcap.reader.read import (
+    PlayerRead,
     ReadResult,
     read_tab,
     read_teams,
     read_teams_timed,
 )
 
-__all__ = ["ReadResult", "read_tab", "read_teams", "read_teams_timed"]
+__all__ = ["PlayerRead", "ReadResult", "read_tab", "read_teams", "read_teams_timed"]
