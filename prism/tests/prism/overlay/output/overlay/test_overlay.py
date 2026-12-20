@@ -14,6 +14,8 @@ from prism.overlay.output.overlay.utils import (
     OverlayRowData,
     player_to_row,
     tab_name,
+    team_of,
+    teams_by_name,
     with_team_color,
 )
 from prism.overlay.tabcap.screenshot import Team
@@ -490,3 +492,20 @@ def test_with_team_color(team: Team | None, color: str) -> None:
 def test_tab_name(player: Player, name: str) -> None:
     """The tab list shows the nick of a denicked player"""
     assert tab_name(player) == name
+
+
+@pytest.mark.parametrize(
+    "player, team",
+    (
+        (UnknownPlayer(username="Player1"), "red"),
+        # Hypixel can give the name in another case than the lobby
+        (UnknownPlayer(username="player1"), "red"),
+        (NickedPlayer(nick="PLAYER2"), "blue"),
+        (UnknownPlayer(username="Player3"), None),
+    ),
+)
+def test_team_of(player: Player, team: Team | None) -> None:
+    teams: frozenset[tuple[str, Team]] = frozenset(
+        {("Player1", "red"), ("Player2", "blue")}
+    )
+    assert team_of(player, teams_by_name(teams)) == team

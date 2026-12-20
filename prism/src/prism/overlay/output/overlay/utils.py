@@ -1,6 +1,7 @@
 import dataclasses
 import logging
 import webbrowser
+from collections.abc import Iterable, Mapping
 
 from prism.overlay.output.cell_renderer import RenderedStats, render_stats
 from prism.overlay.output.cells import CellValue
@@ -32,6 +33,16 @@ def tab_name(player: Player) -> str:
     if isinstance(player, KnownPlayer) and player.nick is not None:
         return player.nick
     return player.username
+
+
+def teams_by_name(teams: Iterable[tuple[str, Team]]) -> dict[str, Team]:
+    """Teams keyed by the lowercase name"""
+    return {name.lower(): team for name, team in teams}
+
+
+def team_of(player: Player, teams: Mapping[str, Team]) -> Team | None:
+    """The team of the player; no case, as Hypixel can differ from the lobby"""
+    return teams.get(tab_name(player).lower())
 
 
 def with_team_color(row: OverlayRowData, team: Team | None) -> OverlayRowData:
