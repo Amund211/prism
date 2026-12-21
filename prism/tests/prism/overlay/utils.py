@@ -254,6 +254,7 @@ def create_state(
     teams: Mapping[str, Team] | None = None,
     tab_pending: Mapping[str, int] | None = None,
     who_in_game: bool = False,
+    tab_only: Set[str] = frozenset(),
 ) -> OverlayState:
     if party_members is None:
         party_members = (
@@ -281,6 +282,7 @@ def create_state(
         teams=frozenset((teams or {}).items()),
         tab_pending=frozenset((tab_pending or {}).items()),
         who_in_game=who_in_game,
+        tab_only=frozenset(tab_only),
     )
 
 
@@ -298,6 +300,7 @@ def create_dirty_state(server: Server | None = None) -> OverlayState:
         teams={"Player2": "red"},
         tab_pending={"Player4": 1},
         who_in_game=True,
+        tab_only={"Player3"},
     )
 
 

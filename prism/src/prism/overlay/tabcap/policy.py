@@ -60,7 +60,9 @@ def _tokens(record: RunRecord, now: float) -> float:
 
 def known_names(state: OverlayState) -> list[str]:
     """Names the recognition can match rows against"""
-    names = state.lobby_players | state.alive_players | state.party_members
+    names = (
+        state.lobby_players | state.alive_players | state.party_members
+    ) - state.tab_only
     if state.own_username is not None:
         names |= {state.own_username}
     return sorted(names)
