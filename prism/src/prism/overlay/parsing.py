@@ -363,17 +363,15 @@ def parse_chat_message(message: str) -> ChatEvent | None:
     if (
         message.strip(PUNCTUATION_AND_WHITESPACE).endswith("FINAL KILL")
         and message.count(" ") > 2
+        # All player chat (public, party, whisper, ...) has a colon after the sender.
+        # Real final kill messages never contain one.
+        and ":" not in message
     ):
         # NOTE: This message starts with the dead player's name, so it's hard to
         #       validate. We make a best effort to filter out false positives.
         logger.debug("Processing potential final kill")
 
-        words = message.split(" ")
-        if len(words) >= 4 and words[1] == ">":
-            # [CHAT] Party > Player 1: inc please void FINAL KILL!
-            return None
-
-        dead_player = words[0]
+        dead_player = message.split(" ")[0]
 
         if not valid_username(dead_player):
             logger.debug(f"{dead_player=} invalid.")

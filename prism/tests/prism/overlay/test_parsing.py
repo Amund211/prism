@@ -366,6 +366,19 @@ UNEVENTFUL_LOGLINES = (
     "[00:03:18] [Client thread/INFO]: [CHAT] §9Party §8> §b[MVP§3+§b] Player1§f: Player2 was spooked off the map by Player3. FINAL KILL!",
     "[20:44:24] [Client thread/INFO]: [CHAT] §4[651✫] §b[MVP§3+§b] Player1§f: Player2 was spooked off the map by Player3. FINAL KILL!",
     "[00:03:18] [Client thread/INFO]: [CHAT] Party > [MVP+] Player1: Player2 was spooked off the map by Player3. FINAL KILL!",
+    # Synthetic: whispers that inject a final kill. How: real whisper prefix, text replaced with a final kill message
+    "[00:03:18] [Client thread/INFO]: [CHAT] From [MVP+] Player1: Player2 was spooked off the map by Player3. FINAL KILL!",
+    "[00:03:18] [Client thread/INFO]: [CHAT] From Player1: Player2 was spooked off the map by Player3. FINAL KILL!",
+    "[00:03:18] [Client thread/INFO]: [CHAT] To [MVP+] Player1: Player2 was spooked off the map by Player3. FINAL KILL!",
+    "[00:03:18] [Client thread/INFO]: [CHAT] To Player1: Player2 was spooked off the map by Player3. FINAL KILL!",
+    # Synthetic: solo in-game chat that injects a final kill. How: real prefix, text replaced with a final kill message
+    "[15:41:53] [Client thread/INFO]: [CHAT] §7[15✫]§r §7Player1§7: Player2 was spooked off the map by Player3. FINAL KILL!",
+    "[15:41:08] [Client thread/INFO]: [CHAT] §7[7✫]§r §a[VIP] Player1§f: Player2 was spooked off the map by Player3. FINAL KILL!",
+    # Synthetic: team chat that injects a final kill. How: real prefix, text replaced with a final kill message
+    "[18:23:51] [Client thread/INFO]: [CHAT] §c§7[33✫]§r §c[RED] §7Player1§7: Player2 was spooked off the map by Player3. FINAL KILL!",
+    "[20:03:43] [Client thread/INFO]: [CHAT] §c§7[58✫]§r §c[RED] §b[MVP§6+§b] Player1§f: Player2 was spooked off the map by Player3. FINAL KILL!",
+    "[15:36:02] [Client thread/INFO]: [CHAT] §9§6[2§f20§b3§3⚝]§r §9[BLUE] §b[MVP§0+§b] Player1§f: Player2 was spooked off the map by Player3. FINAL KILL!",
+    "[18:42:30] [Client thread/INFO]: [CHAT] [171✫] [GREEN] [MVP+] Me: Player2 was spooked off the map by Player3. FINAL KILL!",
     # Invalid IGN in final kill message
     "[00:01:04] [Client thread/INFO]: [CHAT] Invalid-name!!! was killed by Player2. FINAL KILL!",
     "[00:01:04] [Client thread/INFO]: [CHAT] ThisNameIsWayTooLongForMinecraft was killed by Player2. FINAL KILL!",
@@ -1020,6 +1033,46 @@ parsing_test_cases: tuple[tuple[str, Event | None], ...] = (
     (
         "[Info: 2022-05-06 20:41:58.104577043: GameCallbacks.cpp(177)] Game/net.minecraft.client.gui.GuiNewChat (Client thread) Info [CHAT] Can't find a player by the name of '!nick='",
         WhisperCommandSetNickEvent(nick="nick", username=None),
+    ),
+    (
+        # Synthetic: pre-game lobby chat that injects a final kill. How: real prefix, text replaced with a final kill message
+        "[15:46:44] [Client thread/INFO]: [CHAT] §b[MVP§c+§b] Player1§f: Player2 was spooked off the map by Player3. FINAL KILL!",
+        ChatMessageEvent(
+            username="Player1",
+            message="Player2 was spooked off the map by Player3. FINAL KILL!",
+        ),
+    ),
+    (
+        # Synthetic: pre-game lobby chat without rank that injects a final kill. How: real prefix, text replaced with a final kill message
+        "[15:46:51] [Client thread/INFO]: [CHAT] §7Player1§7: Player2 was spooked off the map by Player3. FINAL KILL!",
+        ChatMessageEvent(
+            username="Player1",
+            message="Player2 was spooked off the map by Player3. FINAL KILL!",
+        ),
+    ),
+    (
+        # Synthetic: own pre-game lobby chat (no color codes) that injects a final kill. How: real prefix, text replaced with a final kill message
+        "[20:05:31] [Client thread/INFO]: [CHAT] [MVP+] Me: Player2 was spooked off the map by Player3. FINAL KILL!",
+        ChatMessageEvent(
+            username="Me",
+            message="Player2 was spooked off the map by Player3. FINAL KILL!",
+        ),
+    ),
+    (
+        # Synthetic: shout that injects a final kill. How: real prefix, text replaced with a final kill message
+        "[20:02:26] [Client thread/INFO]: [CHAT] [SHOUT] [GREEN] Player1: Player2 was spooked off the map by Player3. FINAL KILL!",
+        ChatMessageEvent(
+            username="Player1",
+            message="Player2 was spooked off the map by Player3. FINAL KILL!",
+        ),
+    ),
+    (
+        # Synthetic: shout with rank that injects a final kill. How: real prefix, text replaced with a final kill message
+        "[16:26:10] [Client thread/INFO]: [CHAT] [SHOUT] [BLUE] [MVP+] Player1: Player2 was spooked off the map by Player3. FINAL KILL!",
+        ChatMessageEvent(
+            username="Player1",
+            message="Player2 was spooked off the map by Player3. FINAL KILL!",
+        ),
     ),
     # Attempts to inject log messages
     (
