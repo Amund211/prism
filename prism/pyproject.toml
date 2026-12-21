@@ -8,8 +8,8 @@ authors = [
 ]
 requires-python = ">=3.14"
 dependencies = [
-    "platformdirs==4.14.8",
-    "cachetools==8.0.2",
+    "platformdirs==4.14.10",
+    "cachetools==8.0.5",
     "filelock==4.3.1",
     "requests==2.34.2",
     "toml==0.10.2",
@@ -18,8 +18,8 @@ dependencies = [
     "pywin32==312; platform_system=='Windows'",
     "mss==10.2.0",
     "pillow==13.0.0",
-    "numpy==2.5.4",
-    "opencv-python-headless==5.0.0.93",
+    "numpy==2.5.5",
+    "opencv-python-headless==5.1.0.95",
     "onnxruntime==1.32.0 ; python_full_version < '3.15' and sys_platform != 'darwin'",
 ]
 classifiers = [
@@ -37,16 +37,16 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "black==26.10.1",
-    "coverage==7.17.5",
+    "black==26.12.0",
+    "coverage==7.18.0",
     "flake8==7.5.0",
     "isort==9.0.2",
     "mypy==2.4.1",
-    "prek==0.5.11",
+    "prek==0.6.1",
     "pyinstaller==6.22.3",
     "pytest==9.2.0",
     "types-pyinstaller==6.22.1.20261122",
-    "types-pynput==1.8.1.20261122",
+    "types-pynput==1.8.1.20261205",
     "types-toml==0.10.8.20260518",
 ]
 
