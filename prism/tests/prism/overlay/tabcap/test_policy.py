@@ -3,9 +3,11 @@ import pytest
 from prism.overlay.state import OverlayState
 from prism.overlay.tabcap.policy import (
     CAPTURE_DELAYS_MS,
-    MAX_NO_TAB_STREAK,
     MAX_TAB_READS,
     MAX_TRIES,
+    NO_TAB_BUDGET,
+    NO_TAB_HINT_STREAK,
+    NO_TAB_REFILL_SECONDS,
     RunRecord,
     after_read,
     known_names,
@@ -14,6 +16,7 @@ from prism.overlay.tabcap.policy import (
 from prism.overlay.tabcap.screenshot import Team
 
 GAME = 100.0
+NOW = 1000.0
 LOBBY = frozenset(("Alice", "Bob"))
 
 
@@ -24,8 +27,10 @@ def test_capture_delays_ms() -> None:
 
 def test_limits() -> None:
     assert MAX_TAB_READS == 4
-    assert MAX_NO_TAB_STREAK == 5
     assert MAX_TRIES == 2
+    assert NO_TAB_BUDGET == 3
+    assert NO_TAB_REFILL_SECONDS == 20
+    assert NO_TAB_HINT_STREAK == 5
 
 
 def test_known_names() -> None:
@@ -56,72 +61,73 @@ ALL_TEAMS: dict[str, Team] = {"Alice": "red", "Bob": "blue"}
 
 
 @pytest.mark.parametrize(
-    "record, overlay_state, result",
+    "record, overlay_state, now, result",
     (
-        # No read with a tab list yet
-        (RunRecord(GAME), state(teams=ALL_TEAMS), True),
-        (RunRecord(GAME, no_tab_streak=2), state(teams=ALL_TEAMS), True),
-        # One read gave all teams
-        (RunRecord(GAME, tab_reads=1), state(teams=ALL_TEAMS), False),
-        # Teams match the lobby with no case
+        # Never outside a game: add_teams drops those reads
+        (RunRecord(None), state(game_start=None), NOW, False),
+        (RunRecord(GAME), state(game_start=None), NOW, False),
+        # Need: no read with a tab list yet
+        (RunRecord(GAME), state(teams=ALL_TEAMS), NOW, True),
+        # Need: one read gave all teams
+        (RunRecord(GAME, tab_reads=1), state(teams=ALL_TEAMS), NOW, False),
+        # Need: teams match the lobby with no case
         (
             RunRecord(GAME, tab_reads=1),
             state(teams={"alice": "red", "BOB": "blue"}),
+            NOW,
             False,
         ),
-        # A lobby name has no team, and fewer than MAX_TRIES tries
-        (RunRecord(GAME, tab_reads=1), state(teams={"Alice": "red"}), True),
+        # Need: a lobby name has no team, and fewer than MAX_TRIES tries
+        (RunRecord(GAME, tab_reads=1), state(teams={"Alice": "red"}), NOW, True),
         (
             RunRecord(GAME, tab_reads=1, tries=frozenset({("bob", 1)})),
             state(teams={"Alice": "red"}),
+            NOW,
             True,
         ),
-        # A lobby name has no team, but MAX_TRIES tries
+        # Need: a lobby name has no team, but MAX_TRIES tries
         (
             RunRecord(GAME, tab_reads=2, tries=frozenset({("bob", 2)})),
             state(teams={"Alice": "red"}),
+            NOW,
             False,
         ),
-        # Teams of names that are not in the lobby do not count
+        # Need: teams of names that are not in the lobby do not count
         (
             RunRecord(GAME, tab_reads=1),
             state(teams={"Alice": "red", "Carol": "blue"}),
+            NOW,
             True,
         ),
-        # No lobby (no /who): one read with a tab list is enough
-        (RunRecord(GAME, tab_reads=1), state(lobby=frozenset()), False),
-        # Budget: MAX_TAB_READS reads with a tab list
-        (RunRecord(GAME, tab_reads=MAX_TAB_READS - 1), state(), True),
-        (RunRecord(GAME, tab_reads=MAX_TAB_READS), state(), False),
-        # Budget: MAX_NO_TAB_STREAK presses in a row with no tab list
-        (RunRecord(GAME, no_tab_streak=MAX_NO_TAB_STREAK), state(), False),
-        (
-            RunRecord(GAME, tab_reads=1, no_tab_streak=MAX_NO_TAB_STREAK),
-            state(),
-            False,
-        ),
+        # Need: no lobby (no /who), one read with a tab list is enough
+        (RunRecord(GAME, tab_reads=1), state(lobby=frozenset()), NOW, False),
+        # Cost: MAX_TAB_READS good reads per game
+        (RunRecord(GAME, tab_reads=MAX_TAB_READS - 1), state(), NOW, True),
+        (RunRecord(GAME, tab_reads=MAX_TAB_READS), state(), NOW, False),
+        # Cost: no bad-read token left, and the refill takes
+        # NO_TAB_REFILL_SECONDS
+        (RunRecord(GAME, tokens=0.0, tokens_at=NOW), state(), NOW, False),
+        (RunRecord(GAME, tokens=0.0, tokens_at=NOW), state(), NOW + 19, False),
+        (RunRecord(GAME, tokens=0.0, tokens_at=NOW), state(), NOW + 20, True),
+        (RunRecord(GAME, tokens=0.5, tokens_at=NOW), state(), NOW + 10, True),
+        # Cost: a long no-tab streak does not stop tabcap
+        (RunRecord(GAME, no_tab_streak=10), state(), NOW, True),
         # A record of another game counts as a new record
-        (RunRecord(GAME - 1, tab_reads=MAX_TAB_READS), state(), True),
-        (
-            RunRecord(None, no_tab_streak=MAX_NO_TAB_STREAK),
-            state(teams=ALL_TEAMS),
-            True,
-        ),
-        # Never outside a game: add_teams drops those reads
-        (RunRecord(None), state(game_start=None), False),
-        (RunRecord(GAME), state(game_start=None), False),
+        (RunRecord(GAME - 1, tab_reads=MAX_TAB_READS), state(), NOW, True),
+        (RunRecord(GAME - 1, tokens=0.0, tokens_at=NOW), state(), NOW, True),
+        (RunRecord(None, tab_reads=1), state(teams=ALL_TEAMS), NOW, True),
     ),
 )
 def test_should_run(
-    record: RunRecord, overlay_state: OverlayState, result: bool
+    record: RunRecord, overlay_state: OverlayState, now: float, result: bool
 ) -> None:
-    assert should_run(record, overlay_state) is result
+    assert should_run(record, overlay_state, now) is result
 
 
 @pytest.mark.parametrize(
     "record, game_start, tab_found, known, teams, result",
     (
-        # No tab list: count the streak only
+        # No tab list: use a token, count the streak
         (
             RunRecord(
                 GAME, tab_reads=1, no_tab_streak=1, tries=frozenset({("bob", 1)})
@@ -131,36 +137,60 @@ def test_should_run(
             ["Alice", "Bob"],
             {},
             RunRecord(
-                GAME, tab_reads=1, no_tab_streak=2, tries=frozenset({("bob", 1)})
+                GAME,
+                tab_reads=1,
+                no_tab_streak=2,
+                tries=frozenset({("bob", 1)}),
+                tokens=NO_TAB_BUDGET - 1,
+                tokens_at=NOW,
             ),
         ),
-        # Tab list: count the read, reset the streak, try each name not read
+        # No tab list: the refill counts before the token is used
         (
-            RunRecord(GAME, no_tab_streak=2, tries=frozenset({("bob", 1)})),
+            RunRecord(GAME, tokens=0.0, tokens_at=NOW - 30),
+            GAME,
+            False,
+            [],
+            {},
+            RunRecord(GAME, no_tab_streak=1, tokens=0.5, tokens_at=NOW),
+        ),
+        # Tab list: count the read, reset the streak, try each name not read.
+        # The tokens do not change.
+        (
+            RunRecord(
+                GAME,
+                no_tab_streak=2,
+                tries=frozenset({("bob", 1)}),
+                tokens=1.0,
+                tokens_at=NOW - 5,
+            ),
             GAME,
             True,
             ["Alice", "Bob", "Carol"],
             {"alice": "red"},
-            RunRecord(GAME, tab_reads=1, tries=frozenset({("bob", 2), ("carol", 1)})),
+            RunRecord(
+                GAME,
+                tab_reads=1,
+                tries=frozenset({("bob", 2), ("carol", 1)}),
+                tokens=1.0,
+                tokens_at=NOW - 5,
+            ),
         ),
         # A read of a new game starts a new record
         (
             RunRecord(
-                GAME - 1, tab_reads=3, no_tab_streak=2, tries=frozenset({("bob", 1)})
+                GAME - 1,
+                tab_reads=3,
+                no_tab_streak=2,
+                tries=frozenset({("bob", 1)}),
+                tokens=0.0,
+                tokens_at=NOW,
             ),
             GAME,
             True,
             ["Bob"],
             {},
             RunRecord(GAME, tab_reads=1, tries=frozenset({("bob", 1)})),
-        ),
-        (
-            RunRecord(GAME, tab_reads=3),
-            None,
-            False,
-            [],
-            {},
-            RunRecord(None, no_tab_streak=1),
         ),
     ),
 )
@@ -176,6 +206,7 @@ def test_after_read(
         after_read(
             record,
             game_start=game_start,
+            now=NOW,
             tab_found=tab_found,
             known=known,
             teams=teams,

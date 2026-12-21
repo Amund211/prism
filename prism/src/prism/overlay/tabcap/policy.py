@@ -1,7 +1,7 @@
 """When to take tab-list screenshots, and what to read from them"""
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from prism.overlay.state import OverlayState
 from prism.overlay.tabcap.screenshot import Team
@@ -10,31 +10,43 @@ from prism.overlay.tabcap.screenshot import Team
 # runs only if the first read finds no team. Stops when Tab is released.
 CAPTURE_DELAYS_MS = (150, 300)
 
-# Run limits per game: the most information for the least lag in the game
+# Run limits: the most information for the least lag in the game.
+# Good reads (tab list found) per game. Then we are satisfied.
 MAX_TAB_READS = 4
-# Presses in a row with no tab list. Likely a wrong key, so stop for the game.
-# Known limit: the listener is global, so Alt+Tab, Tab in chat or in other
-# apps also count.
-MAX_NO_TAB_STREAK = 5
 # Reads with a tab list that did not give a lobby name
 MAX_TRIES = 2
+# Bad reads (no tab list) use a token. Tokens come back over time, so a burst
+# of bad reads only pauses tabcap. The Tab listener is global, so Alt+Tab and
+# Tab in chat or in other apps can give bad reads.
+NO_TAB_BUDGET = 3
+NO_TAB_REFILL_SECONDS = 20
+# Bad reads in a row before the worker logs a hint about the key
+NO_TAB_HINT_STREAK = 5
 
 
 @dataclass(frozen=True, slots=True)
 class RunRecord:
-    """The tabcap runs of one game"""
+    """The tabcap runs of one game. Times are monotonic seconds."""
 
     game_start: float | None
     tab_reads: int = 0
-    no_tab_streak: int = 0
     # (casefolded name, reads with a tab list that did not give it)
     tries: frozenset[tuple[str, int]] = frozenset()
+    # Bad-read tokens left at tokens_at
+    tokens: float = NO_TAB_BUDGET
+    tokens_at: float = 0.0
+    no_tab_streak: int = 0
 
 
 def _for_game(record: RunRecord, game_start: float | None) -> RunRecord:
     if record.game_start == game_start:
         return record
     return RunRecord(game_start)
+
+
+def _tokens(record: RunRecord, now: float) -> float:
+    refill = (now - record.tokens_at) / NO_TAB_REFILL_SECONDS
+    return min(NO_TAB_BUDGET, record.tokens + refill)
 
 
 def known_names(state: OverlayState) -> list[str]:
@@ -45,19 +57,13 @@ def known_names(state: OverlayState) -> list[str]:
     return sorted(names)
 
 
-def should_run(record: RunRecord, state: OverlayState) -> bool:
-    """Take screenshots for this Tab press?"""
-    if state.last_game_start is None:
-        # add_teams drops reads from outside a game
-        return False
+def _can_afford(record: RunRecord, now: float) -> bool:
+    """Cost: the same for all read modes"""
+    return record.tab_reads < MAX_TAB_READS and _tokens(record, now) >= 1
 
-    record = _for_game(record, state.last_game_start)
 
-    if record.tab_reads >= MAX_TAB_READS:
-        return False
-    if record.no_tab_streak >= MAX_NO_TAB_STREAK:
-        return False
-
+def _wants_read(record: RunRecord, state: OverlayState) -> bool:
+    """Need: would a read give new information?"""
     if record.tab_reads == 0:
         return True
 
@@ -69,10 +75,21 @@ def should_run(record: RunRecord, state: OverlayState) -> bool:
     )
 
 
+def should_run(record: RunRecord, state: OverlayState, now: float) -> bool:
+    """Take screenshots for this Tab press?"""
+    if state.last_game_start is None:
+        # add_teams drops reads from outside a game
+        return False
+
+    record = _for_game(record, state.last_game_start)
+    return _can_afford(record, now) and _wants_read(record, state)
+
+
 def after_read(
     record: RunRecord,
     *,
     game_start: float | None,
+    now: float,
     tab_found: bool,
     known: Iterable[str],
     teams: Mapping[str, Team],
@@ -81,11 +98,11 @@ def after_read(
     record = _for_game(record, game_start)
 
     if not tab_found:
-        return RunRecord(
-            game_start,
-            tab_reads=record.tab_reads,
+        return replace(
+            record,
+            tokens=_tokens(record, now) - 1,
+            tokens_at=now,
             no_tab_streak=record.no_tab_streak + 1,
-            tries=record.tries,
         )
 
     read = {name.casefold() for name in teams}
@@ -93,6 +110,9 @@ def after_read(
     for name in {name.casefold() for name in known} - read:
         tries[name] = tries.get(name, 0) + 1
 
-    return RunRecord(
-        game_start, tab_reads=record.tab_reads + 1, tries=frozenset(tries.items())
+    return replace(
+        record,
+        tab_reads=record.tab_reads + 1,
+        tries=frozenset(tries.items()),
+        no_tab_streak=0,
     )

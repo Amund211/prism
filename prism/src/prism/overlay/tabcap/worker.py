@@ -21,7 +21,7 @@ from prism.overlay.state import OverlayState
 from prism.overlay.tabcap.capture import Grabber
 from prism.overlay.tabcap.policy import (
     CAPTURE_DELAYS_MS,
-    MAX_NO_TAB_STREAK,
+    NO_TAB_HINT_STREAK,
     RunRecord,
     after_read,
     known_names,
@@ -185,8 +185,8 @@ class TabcapWorker:  # pragma: nocover
         # A Tab held across the game start gives no read: the press is
         # skipped while the game id is None. We may capture again on the
         # game start while Tab is held.
-        if not should_run(self._record, self.get_state()):
-            logger.info("Tabcap: outside a game or run limit reached, skipping")
+        if not should_run(self._record, self.get_state(), time.monotonic()):
+            logger.info("Tabcap: outside a game, no budget or no need, skipping")
             return
 
         tab_found = False
@@ -223,15 +223,15 @@ class TabcapWorker:  # pragma: nocover
         self._record = after_read(
             self._record,
             game_start=game_start,
+            now=time.monotonic(),
             tab_found=tab_found,
             known=known,
             teams=teams,
         )
-        if self._record.no_tab_streak == MAX_NO_TAB_STREAK:
+        if self._record.no_tab_streak == NO_TAB_HINT_STREAK:
             logger.warning(
-                f"Tabcap: no tab list in {MAX_NO_TAB_STREAK} presses in a row, "
-                "stopping for this game. Is the show on tab key the key of the "
-                "player list in the game?"
+                f"Tabcap: no tab list in {NO_TAB_HINT_STREAK} presses in a row. "
+                "Is the show on tab key the key of the player list in the game?"
             )
 
     def _capture(
