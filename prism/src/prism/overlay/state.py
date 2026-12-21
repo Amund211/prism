@@ -14,6 +14,9 @@ logger = logging.getLogger(__name__)
 # None: not in a duel. "unknown": in a duel, the type is not known yet
 BedwarsDuelState = Literal["unknown"] | BedwarsDuelType | None
 
+# Longer than the time windows after a game start (requeue, autohide, duel type)
+GUESSED_SECONDS_IN_GAME = 60
+
 
 @dataclass(frozen=True, slots=True)
 class OverlayState:
@@ -120,6 +123,21 @@ class OverlayState:
             tab_only=frozenset(),
         )
 
+    def guess_game(self) -> Self:
+        """
+        Join a game that is already running, if not in a game
+
+        Call this on lines that only show in a game: a rejoin has no start line.
+        """
+        if self.in_game:
+            return self
+
+        logger.info("Got an in-game line outside a game. Guessing the game start")
+        new_state = self.leave_queue().join_game().set_out_of_sync(True)
+        return replace(
+            new_state, last_game_start=self.now_func() - GUESSED_SECONDS_IN_GAME
+        )
+
     def join_duel(self) -> Self:
         """Join a bedwars duel of unknown type"""
         logger.info("Joining duel")
@@ -144,12 +162,7 @@ class OverlayState:
         )
 
     def _is_current_read(self, game_start: float | None) -> bool:
-        """
-        True if a tabcap read is from this game
-
-        Known limit: after /rejoin, last_game_start stays None (no start line),
-        so all reads in that game are dropped.
-        """
+        """True if a tabcap read is from this game"""
         if game_start is None:
             logger.debug("Tabcap: dropping a read from outside a game")
             return False

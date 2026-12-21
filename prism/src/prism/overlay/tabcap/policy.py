@@ -12,6 +12,8 @@ CAPTURE_DELAYS_MS = (150, 300)
 # list has teams 0.2-0.3 s after the start line shows in chat; prism sees the
 # line a bit later.
 HELD_START_DELAYS_MS = (500, 1500)
+# The worker sees a real start in well under a second. An older start is guessed.
+HELD_START_MAX_SECONDS = 5
 
 # Run limits: the most information for the least lag in the game.
 # Good reads (tab list found) per game. Then we are satisfied.

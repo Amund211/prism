@@ -1,5 +1,5 @@
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -14,6 +14,7 @@ from prism.overlay.tabcap.slot import (
     PressSlot,
     Read,
     Shot,
+    press_held_to_game,
 )
 
 WALL = datetime(2026, 12, 21, 12, 0, tzinfo=UTC)
@@ -41,6 +42,20 @@ def test_press_delays() -> None:
     assert press(1).delays_ms == CAPTURE_DELAYS_MS
     held = Press(1, 1.0, WALL, OverlayState(), held_start=True)
     assert held.delays_ms == HELD_START_DELAYS_MS
+
+
+def test_press_held_to_game() -> None:
+    # The game started 0.25 s ago
+    state = OverlayState(last_game_start=99.75)
+    assert press_held_to_game(1, state, 100.0, WALL) == Press(
+        1, 99.75, WALL - timedelta(seconds=0.25), state, held_start=True
+    )
+
+
+def test_press_held_to_guessed_game() -> None:
+    # The start was guessed: the game is already running
+    state = OverlayState(last_game_start=40.0)
+    assert press_held_to_game(1, state, 100.0, WALL) == Press(1, 100.0, WALL, state)
 
 
 def test_since_start_ms() -> None:
