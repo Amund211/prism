@@ -92,6 +92,14 @@ ALL_TEAMS: dict[str, Team] = {"Alice": "red", "Bob": "blue"}
             NOW,
             False,
         ),
+        # Need: a lobby name read with no team (respawning, spectator) is read.
+        # A retry does not give its team.
+        (
+            RunRecord(GAME, tab_reads=1, last_names=frozenset({"alice", "bob"})),
+            state(teams={"Alice": "red"}),
+            NOW,
+            False,
+        ),
         # Need: teams of names that are not in the lobby do not count
         (
             RunRecord(GAME, tab_reads=1),
@@ -116,6 +124,29 @@ ALL_TEAMS: dict[str, Team] = {"Alice": "red", "Bob": "blue"}
         (RunRecord(GAME - 1, tab_reads=MAX_TAB_READS), state(), NOW, True),
         (RunRecord(GAME - 1, tokens=0.0, tokens_at=NOW), state(), NOW, True),
         (RunRecord(None, tab_reads=1), state(teams=ALL_TEAMS), NOW, True),
+        # Need: the last read had rows with no name
+        (RunRecord(GAME, tab_reads=1, unread=1), state(teams=ALL_TEAMS), NOW, True),
+        # Need: a new name of the last read is not confirmed
+        (
+            RunRecord(GAME, tab_reads=1, unconfirmed=frozenset({"carol"})),
+            state(teams=ALL_TEAMS),
+            NOW,
+            True,
+        ),
+        # Need: a new name that is now known (late /who) is confirmed
+        (
+            RunRecord(GAME, tab_reads=1, unconfirmed=frozenset({"alice"})),
+            state(teams=ALL_TEAMS),
+            NOW,
+            False,
+        ),
+        # Cost: the budget stops reads that are not confirmed
+        (
+            RunRecord(GAME, tab_reads=MAX_TAB_READS, unread=1),
+            state(teams=ALL_TEAMS),
+            NOW,
+            False,
+        ),
     ),
 )
 def test_should_run(
@@ -125,17 +156,24 @@ def test_should_run(
 
 
 @pytest.mark.parametrize(
-    "record, game_start, tab_found, known, teams, result",
+    "record, game_start, tab_found, known, players, unread, result",
     (
-        # No tab list: use a token, count the streak
+        # No tab list: use a token, count the streak. The last read stays.
         (
             RunRecord(
-                GAME, tab_reads=1, no_tab_streak=1, tries=frozenset({("bob", 1)})
+                GAME,
+                tab_reads=1,
+                no_tab_streak=1,
+                tries=frozenset({("bob", 1)}),
+                last_names=frozenset({"alice", "carol"}),
+                unconfirmed=frozenset({"carol"}),
+                unread=1,
             ),
             GAME,
             False,
             ["Alice", "Bob"],
-            {},
+            [],
+            0,
             RunRecord(
                 GAME,
                 tab_reads=1,
@@ -143,6 +181,9 @@ def test_should_run(
                 tries=frozenset({("bob", 1)}),
                 tokens=NO_TAB_BUDGET - 1,
                 tokens_at=NOW,
+                last_names=frozenset({"alice", "carol"}),
+                unconfirmed=frozenset({"carol"}),
+                unread=1,
             ),
         ),
         # No tab list: the refill counts before the token is used
@@ -151,7 +192,8 @@ def test_should_run(
             GAME,
             False,
             [],
-            {},
+            [],
+            0,
             RunRecord(GAME, no_tab_streak=1, tokens=0.5, tokens_at=NOW),
         ),
         # Tab list: count the read, reset the streak, try each name not read.
@@ -167,13 +209,53 @@ def test_should_run(
             GAME,
             True,
             ["Alice", "Bob", "Carol"],
-            {"alice": "red"},
+            [("alice", True)],
+            0,
             RunRecord(
                 GAME,
                 tab_reads=1,
                 tries=frozenset({("bob", 2), ("carol", 1)}),
                 tokens=1.0,
                 tokens_at=NOW - 5,
+                last_names=frozenset({"alice"}),
+            ),
+        ),
+        # Tab list: the first new names are not confirmed. Keep the unread rows.
+        (
+            RunRecord(GAME),
+            GAME,
+            True,
+            ["Alice"],
+            [("Alice", True), ("Carol", False)],
+            2,
+            RunRecord(
+                GAME,
+                tab_reads=1,
+                last_names=frozenset({"alice", "carol"}),
+                unconfirmed=frozenset({"carol"}),
+                unread=2,
+            ),
+        ),
+        # Tab list: new names in the read before are confirmed (no case). A
+        # name of the read before that is missing now does not matter.
+        (
+            RunRecord(
+                GAME,
+                tab_reads=1,
+                last_names=frozenset({"alice", "carol", "dave"}),
+                unconfirmed=frozenset({"carol"}),
+                unread=1,
+            ),
+            GAME,
+            True,
+            ["Alice"],
+            [("Alice", True), ("CAROL", False), ("Erin", False)],
+            0,
+            RunRecord(
+                GAME,
+                tab_reads=2,
+                last_names=frozenset({"alice", "carol", "erin"}),
+                unconfirmed=frozenset({"erin"}),
             ),
         ),
         # A read of a new game starts a new record
@@ -185,12 +267,22 @@ def test_should_run(
                 tries=frozenset({("bob", 1)}),
                 tokens=0.0,
                 tokens_at=NOW,
+                last_names=frozenset({"carol"}),
+                unconfirmed=frozenset({"carol"}),
+                unread=1,
             ),
             GAME,
             True,
             ["Bob"],
-            {},
-            RunRecord(GAME, tab_reads=1, tries=frozenset({("bob", 1)})),
+            [("Carol", False)],
+            0,
+            RunRecord(
+                GAME,
+                tab_reads=1,
+                tries=frozenset({("bob", 1)}),
+                last_names=frozenset({"carol"}),
+                unconfirmed=frozenset({"carol"}),
+            ),
         ),
     ),
 )
@@ -199,7 +291,8 @@ def test_after_read(
     game_start: float | None,
     tab_found: bool,
     known: list[str],
-    teams: dict[str, Team],
+    players: list[tuple[str, bool]],
+    unread: int,
     result: RunRecord,
 ) -> None:
     assert (
@@ -209,7 +302,8 @@ def test_after_read(
             now=NOW,
             tab_found=tab_found,
             known=known,
-            teams=teams,
+            players=players,
+            unread=unread,
         )
         == result
     )
