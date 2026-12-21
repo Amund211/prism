@@ -1,7 +1,11 @@
+from dataclasses import replace
 from datetime import UTC, datetime
+
+import pytest
 
 from prism.overlay.state import OverlayState
 from prism.overlay.tabcap.capture import RawCapture
+from prism.overlay.tabcap.policy import CAPTURE_DELAYS_MS, HELD_START_DELAYS_MS
 from prism.overlay.tabcap.reader import PlayerRead, ReadResult
 from prism.overlay.tabcap.slot import (
     FINISH,
@@ -28,9 +32,21 @@ def shot(press_id: int, attempt: int) -> Shot:
         grab_ms=10.0,
         grabbed_at=1.0,
         capture=RawCapture(b"", 0, 0, ()),
-        game_start=100.0,
+        game_start=None,
         known=["a"],
     )
+
+
+def test_press_delays() -> None:
+    assert press(1).delays_ms == CAPTURE_DELAYS_MS
+    held = Press(1, 1.0, WALL, OverlayState(), held_start=True)
+    assert held.delays_ms == HELD_START_DELAYS_MS
+
+
+def test_since_start_ms() -> None:
+    # The grab started at 1.0 - 0.010 s, the game at 0.5 s
+    assert shot(1, 0).since_start_ms is None
+    assert replace(shot(1, 0), game_start=0.5).since_start_ms == pytest.approx(490.0)
 
 
 def test_empty() -> None:

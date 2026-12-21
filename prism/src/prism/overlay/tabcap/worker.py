@@ -6,6 +6,9 @@ The pynput callbacks only set state. The grab thread takes the screenshots at
 the press + 150 / 300 ms, also while the read thread reads an earlier press.
 It puts them in one slot, where the newest press wins. The read thread reads
 them at a low priority.
+
+A press outside a game waits while Tab is held. If a game starts, it grabs at
+the start + 500 / 1500 ms.
 """
 
 import logging
@@ -14,7 +17,7 @@ import sys
 import threading
 import time
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
 from prism import VERSION_STRING
@@ -22,7 +25,6 @@ from prism.overlay.events import TabcapReadEvent
 from prism.overlay.state import OverlayState
 from prism.overlay.tabcap.capture import Grabber
 from prism.overlay.tabcap.policy import (
-    CAPTURE_DELAYS_MS,
     NO_TAB_HINT_STREAK,
     RunRecord,
     after_read,
@@ -42,6 +44,9 @@ if TYPE_CHECKING:  # pragma: nocover
     ReadTeams = Callable[[Screenshot, Iterable[str]], ReadResult]
 
 logger = logging.getLogger(__name__)
+
+# How often a Tab held outside a game checks for the game start
+GAME_POLL_SECONDS = 0.05
 
 
 def _load_read_teams() -> tuple["ReadTeams", str]:  # pragma: nocover
@@ -198,6 +203,17 @@ class TabcapWorker:  # pragma: nocover
                 self._cond.wait(remaining)
             return False
 
+    def _wait_for_game(self, press_id: int) -> OverlayState | None:
+        """The state once a game starts, or None if the hold ends first"""
+        while True:
+            state = self.get_state()
+            if state.last_game_start is not None:
+                return state
+            with self._cond:
+                if not (self._held and self._press_count == press_id):
+                    return None
+                self._cond.wait(GAME_POLL_SECONDS)
+
     def _grab_press(
         self,
         grabber: Grabber,
@@ -205,15 +221,28 @@ class TabcapWorker:  # pragma: nocover
         pressed_at: float,
         pressed_at_wall: datetime,
     ) -> None:
-        # A Tab held across the game start gives no read: the press is
-        # skipped while the game id is None. We may capture again on the
-        # game start while Tab is held.
         state = self.get_state()
+        held_start = False
+        if state.last_game_start is None:
+            # Tab held across the game start: grab after the start
+            held_state = self._wait_for_game(press_id)
+            if held_state is None:
+                logger.info("Tabcap: outside a game, skipping")
+                return
+            state = held_state
+            assert state.last_game_start is not None
+            held_start = True
+            pressed_at = state.last_game_start
+            pressed_at_wall = datetime.now(UTC) - timedelta(
+                seconds=time.monotonic() - pressed_at
+            )
+            logger.info("Tabcap: Tab held across the game start")
+
         if not should_run(self._record, state, time.monotonic()):
-            logger.info("Tabcap: outside a game, no budget or no need, skipping")
+            logger.info("Tabcap: no budget or no need, skipping")
             return
 
-        press = Press(press_id, pressed_at, pressed_at_wall, state)
+        press = Press(press_id, pressed_at, pressed_at_wall, state, held_start)
         with self._cond:
             dropped = self._slot.accept(press)
             self._cond.notify_all()
@@ -221,7 +250,7 @@ class TabcapWorker:  # pragma: nocover
             logger.info("Tabcap: a newer press replaced an unread press")
 
         try:
-            for attempt, delay_ms in enumerate(CAPTURE_DELAYS_MS):
+            for attempt, delay_ms in enumerate(press.delays_ms):
                 if not self._wait_until(pressed_at + delay_ms / 1000, press_id):
                     break
                 with self._cond:
@@ -308,7 +337,7 @@ class TabcapWorker:  # pragma: nocover
         if result is not None and result.teams:
             self.put_event(TabcapReadEvent(shot.game_start, result.teams))
 
-        if reads.needs_retry and shot.attempt + 1 < len(CAPTURE_DELAYS_MS):
+        if reads.needs_retry and shot.attempt + 1 < len(press.delays_ms):
             return (press, reads)
         self._finish(press, reads)
         return None
@@ -331,6 +360,7 @@ class TabcapWorker:  # pragma: nocover
             game_start=game_start,
             now=time.monotonic(),
             tab_found=reads.tab_found,
+            teams_found=reads.has_teams,
             known=known,
             players=(
                 [(p.name, p.snapped) for p in result.players]
@@ -381,6 +411,8 @@ class TabcapWorker:  # pragma: nocover
                     planned_delay_ms=shot.delay_ms,
                     actual_delay_ms=shot.actual_delay_ms,
                     attempt=shot.attempt,
+                    held_start=shot.press.held_start,
+                    since_start_ms=shot.since_start_ms,
                     monitors=capture.monitors,
                     image_size=(capture.width, capture.height),
                     known=shot.known,

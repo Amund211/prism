@@ -52,6 +52,8 @@ def test_make_record() -> None:
         planned_delay_ms=150,
         actual_delay_ms=152.34,
         attempt=0,
+        held_start=True,
+        since_start_ms=652.34,
         monitors=(Monitor(0, 0, 3840, 1080), Monitor(0, 0, 1920, 1080)),
         image_size=(3840, 1080),
         known=["Player1", "Player2"],
@@ -68,13 +70,15 @@ def test_make_record() -> None:
         timing_ms={"grab": 9.123, "read": 74.85},
     )
     assert record == {
-        "schema": 2,
+        "schema": 3,
         "prism_version": "v1.2.3",
         "model_sha256": "abc",
         "pressed_at": "2026-12-03T13:30:12.481Z",
         "planned_delay_ms": 150,
         "actual_delay_ms": 152.3,
         "attempt": 0,
+        "held_start": True,
+        "since_start_ms": 652.3,
         "monitors": [
             {"left": 0, "top": 0, "width": 3840, "height": 1080},
             {"left": 0, "top": 0, "width": 1920, "height": 1080},
@@ -98,6 +102,32 @@ def test_make_record() -> None:
     }
     # Must be valid JSON
     json.dumps(record)
+
+
+def test_make_record_outside_a_game() -> None:
+    record = make_record(
+        prism_version="v1.2.3",
+        model_sha256="abc",
+        pressed_at=PRESSED_AT,
+        planned_delay_ms=150,
+        actual_delay_ms=150.0,
+        attempt=0,
+        held_start=False,
+        since_start_ms=None,
+        monitors=(),
+        image_size=(0, 0),
+        known=[],
+        finder=None,
+        tab_found=False,
+        rows=[],
+        teams={},
+        players=[],
+        unread=0,
+        error=None,
+        timing_ms={},
+    )
+    assert record["held_start"] is False
+    assert record["since_start_ms"] is None
 
 
 def f(name: str, size: int = 10, age_s: float = 0) -> StoredFile:
