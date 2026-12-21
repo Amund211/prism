@@ -1,5 +1,5 @@
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum, auto, unique
 from typing import Literal, Union
 
@@ -215,6 +215,12 @@ class SingleplayerStartEvent:
 class TabcapReadEvent:
     game_start: float | None  # last_game_start at the time of the screenshot
     teams: Mapping[str, Team]
+    # The Tab press. Its reads are of the same pixels, so they repeat a misread
+    press_id: int
+    # All player rows read, also those with no team (respawning, spectator)
+    players: Mapping[str, Team | None] = field(default_factory=dict)
+    # Player rows that gave no name
+    unread: int = 0
     event_type: Literal[EventType.TABCAP_READ] = EventType.TABCAP_READ
 
 

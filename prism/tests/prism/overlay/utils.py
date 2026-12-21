@@ -252,6 +252,8 @@ def create_state(
     server: Server | None = None,
     now_func: Callable[[], float] = lambda: 0,
     teams: Mapping[str, Team] | None = None,
+    tab_pending: Mapping[str, int] | None = None,
+    who_in_game: bool = False,
 ) -> OverlayState:
     if party_members is None:
         party_members = (
@@ -277,6 +279,8 @@ def create_state(
         server=server,
         now_func=now_func,
         teams=frozenset((teams or {}).items()),
+        tab_pending=frozenset((tab_pending or {}).items()),
+        who_in_game=who_in_game,
     )
 
 
@@ -292,6 +296,8 @@ def create_dirty_state(server: Server | None = None) -> OverlayState:
         bedwars_duel="rush",
         server=server,
         teams={"Player2": "red"},
+        tab_pending={"Player4": 1},
+        who_in_game=True,
     )
 
 
@@ -318,6 +324,7 @@ def make_settings(
     only_activate_on_hypixel: bool | None = None,
     tabcap_enabled: bool | None = None,
     tabcap_group_by_teams: bool | None = None,
+    tabcap_add_players: bool | None = None,
     write_settings_file_utf8: Callable[[], TextIO] = lambda: io.StringIO(),
 ) -> Settings:
     return Settings.from_dict(
@@ -335,6 +342,7 @@ def make_settings(
                 "only_activate_on_hypixel": only_activate_on_hypixel,
                 "tabcap_enabled": tabcap_enabled,
                 "tabcap_group_by_teams": tabcap_group_by_teams,
+                "tabcap_add_players": tabcap_add_players,
             },
             2,
         )[0],

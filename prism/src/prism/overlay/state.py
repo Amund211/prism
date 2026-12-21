@@ -35,6 +35,11 @@ class OverlayState:
     # Tabcap reads for this game. Use only for names in the lobby: /who wins
     # As (name, team) pairs, so the state stays hashable
     teams: frozenset[tuple[str, Team]] = frozenset()
+    # New names from a tabcap read with unread rows, as (name, press id) pairs.
+    # Added when a read of another press agrees
+    tab_pending: frozenset[tuple[str, int]] = frozenset()
+    # A /who reply in this game: tabcap then gives teams only
+    who_in_game: bool = False
     now_func: Callable[[], float] = field(default=time.monotonic, compare=False)
 
     @property
@@ -103,7 +108,12 @@ class OverlayState:
         """Join a bedwars game"""
         logger.info("Joining game")
         return replace(
-            self, last_game_start=self.now_func(), bedwars_duel=None, teams=frozenset()
+            self,
+            last_game_start=self.now_func(),
+            bedwars_duel=None,
+            teams=frozenset(),
+            tab_pending=frozenset(),
+            who_in_game=False,
         )
 
     def join_duel(self) -> Self:
@@ -119,20 +129,33 @@ class OverlayState:
     def leave_game(self) -> Self:
         """Leave a bedwars game or duel"""
         logger.info("Leaving game")
-        return replace(self, last_game_start=None, bedwars_duel=None, teams=frozenset())
+        return replace(
+            self,
+            last_game_start=None,
+            bedwars_duel=None,
+            teams=frozenset(),
+            tab_pending=frozenset(),
+            who_in_game=False,
+        )
 
-    def add_teams(self, game_start: float | None, teams: Mapping[str, Team]) -> Self:
+    def _is_current_read(self, game_start: float | None) -> bool:
         """
-        Add a tabcap read from the game game_start. The newest read wins
+        True if a tabcap read is from this game
 
         Known limit: after /rejoin, last_game_start stays None (no start line),
         so all reads in that game are dropped.
         """
         if game_start is None:
             logger.debug("Tabcap: dropping a read from outside a game")
-            return self
+            return False
         if game_start != self.last_game_start:
             logger.info("Tabcap: dropping a read from an old game")
+            return False
+        return True
+
+    def add_teams(self, game_start: float | None, teams: Mapping[str, Team]) -> Self:
+        """Add a tabcap read from the game game_start. The newest read wins"""
+        if not self._is_current_read(game_start):
             return self
 
         new_teams = frozenset({**dict(self.teams), **teams}.items())
@@ -140,6 +163,52 @@ class OverlayState:
             return self
 
         return replace(self, teams=new_teams)
+
+    def add_players(
+        self,
+        game_start: float | None,
+        press_id: int,
+        players: Mapping[str, Team | None],
+        unread: int,
+    ) -> Self:
+        """
+        Put the players of a tabcap read (also rows with no team) in the lobby
+
+        A read with no unread rows is the lobby. Else known names are added, and a
+        new name only if a read of an earlier press in this game also had it: a
+        misread can show another real player.
+        """
+        if not players or self.who_in_game or not self._is_current_read(game_start):
+            return self
+
+        read = frozenset(players)
+        if unread == 0:
+            dead = self.lobby_players - self.alive_players
+            new_state = replace(
+                self,
+                lobby_players=read,
+                alive_players=read - dead,
+                tab_pending=frozenset(),
+                out_of_sync=False,
+            )
+        else:
+            known = self.lobby_players | self.alive_players | self.party_members
+            pending = dict(self.tab_pending)
+            new = read - known
+            confirmed = {
+                name for name in new if pending.get(name, press_id) != press_id
+            }
+            add = (read & known) - self.lobby_players | confirmed
+            new_state = self
+            for username in add:
+                new_state = new_state.add_to_lobby(username)
+            # Keep the first press of a pending name
+            new_pending = {name: press_id for name in new - confirmed} | {
+                name: pid for name, pid in pending.items() if name not in add
+            }
+            new_state = replace(new_state, tab_pending=frozenset(new_pending.items()))
+
+        return self if new_state == self else new_state
 
     @property
     def in_game(self) -> float | None:
@@ -192,6 +261,12 @@ class OverlayState:
         """Set the lobby to be the given lobby"""
         new_lobby_set = frozenset(new_lobby)
         return replace(self, lobby_players=new_lobby_set, alive_players=new_lobby_set)
+
+    def set_who_lobby(self, new_lobby: Iterable[str]) -> Self:
+        """Set the lobby from a /who reply. It wins over tabcap for the game"""
+        return replace(
+            self.set_lobby(new_lobby), who_in_game=self.last_game_start is not None
+        )
 
     def clear_lobby(self) -> Self:
         """Remove all players from the lobby"""

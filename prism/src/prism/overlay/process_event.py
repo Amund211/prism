@@ -77,6 +77,10 @@ def process_event(
 
     if event.event_type is EventType.TABCAP_READ:
         new_state = state.add_teams(event.game_start, event.teams)
+        if controller.settings.tabcap_behavior(capture_supported=True).add_players:
+            new_state = new_state.add_players(
+                event.game_start, event.press_id, event.players, event.unread
+            )
         return new_state, new_state is not state
 
     # All remaining events are chat events
@@ -141,7 +145,7 @@ def process_event(
         # Also: We set the entire lobby, and not just the alive players here to avoid
         # issues where you type /who at the start of a new queue, when the overlay
         # missed that you left the game (e.g. a requeue during fast_forward_state)
-        return state.set_out_of_sync(False).set_lobby(event.usernames), True
+        return state.set_out_of_sync(False).set_who_lobby(event.usernames), True
 
     if event.event_type is EventType.LOBBY_JOIN:
         # NOTE: Usernames from these events are anonymized by Hypixel

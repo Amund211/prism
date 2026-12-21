@@ -334,8 +334,16 @@ class TabcapWorker:  # pragma: nocover
         press, reads = active
         result = self._read(read_teams, shot)
         reads = reads.add(shot.game_start, shot.known, result)
-        if result is not None and result.teams:
-            self.put_event(TabcapReadEvent(shot.game_start, result.teams))
+        if result is not None and result.players:
+            self.put_event(
+                TabcapReadEvent(
+                    shot.game_start,
+                    result.teams,
+                    press_id=press.id,
+                    players={p.name: p.team for p in result.players},
+                    unread=result.unread,
+                )
+            )
 
         if reads.needs_retry and shot.attempt + 1 < len(press.delays_ms):
             return (press, reads)
