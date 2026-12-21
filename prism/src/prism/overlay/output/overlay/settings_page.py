@@ -2022,6 +2022,8 @@ class SettingsPage:  # pragma: nocover
         with self.controller.settings.mutex:
             update_settings(new_settings, self.controller)
 
+        self.overlay.window.apply_display_affinity()
+
         # Setup/stop tab listener
         # NOTE: This happens outside of update_settings, so care must be taken if
         #       update_settings is called somewhere else to also setup/stop the listener
