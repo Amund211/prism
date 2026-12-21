@@ -13,6 +13,8 @@ from traceback import format_exception
 from types import TracebackType
 from typing import TYPE_CHECKING
 
+from prism.overlay.platform.display_affinity import set_display_affinity
+
 if TYPE_CHECKING:  # pragma: nocover
     from prism.overlay.controller import OverlayController
 
@@ -70,12 +72,28 @@ class OverlayWindow:  # pragma: nocover
         self.set_alpha_hundredths(self.controller.settings.alpha_hundredths)
         self.root.configure(background="black")
 
+        # Tk makes the top level window when it is first shown
+        self.root.bind("<Map>", self._on_map, add="+")
+
         if start_hidden:
             self.hide(force=True)
         else:
             self.show(force=True)
 
         self.reset_position()
+
+    def _on_map(self, event: "tk.Event[tk.Misc]") -> None:
+        # Children get the binding of the root too
+        if event.widget is self.root:
+            self.apply_display_affinity()
+
+    def apply_display_affinity(self) -> None:
+        """Hide the window from screen capture if the setting is on (Windows)"""
+        if not self.root.winfo_ismapped():
+            return  # Done in _on_map
+        set_display_affinity(
+            self.root, self.controller.settings.hide_from_screen_capture
+        )
 
     def set_alpha_hundredths(self, alpha_hundredths: int) -> None:
         """Set the alpha of the window to alpha_hundredths / 100"""
