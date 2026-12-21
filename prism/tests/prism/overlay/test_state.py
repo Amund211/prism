@@ -327,6 +327,40 @@ def test_other_source_confirms_tab_only_name(
     assert transition(state).tab_only == frozenset()
 
 
+@pytest.mark.parametrize(
+    "transition, lobby, alive",
+    (
+        (
+            lambda state: state.add_to_lobby("Player1"),
+            {"Player1", "Player2"},
+            {"Player1", "Player2"},
+        ),
+        (
+            lambda state: state.mark_dead("Player1"),
+            {"Player1", "Player2"},
+            {"Player2"},
+        ),
+        (
+            lambda state: state.mark_alive("Player1"),
+            {"Player1", "Player2"},
+            {"Player1", "Player2"},
+        ),
+    ),
+)
+def test_other_source_replaces_case_misread(
+    transition: Callable[[OverlayState], OverlayState],
+    lobby: set[str],
+    alive: set[str],
+) -> None:
+    # Some letters differ only in size in the game font: keep the chat spelling
+    state = create_state(
+        lobby_players={"player1", "Player2"}, last_game_start=1, tab_only={"player1"}
+    )
+    assert transition(state) == create_state(
+        lobby_players=lobby, alive_players=alive, last_game_start=1
+    )
+
+
 def test_who_lobby_outside_a_game() -> None:
     state = create_state(lobby_players={"Player1"})
     assert state.set_who_lobby(["Player3"]) == create_state(lobby_players={"Player3"})
