@@ -17,7 +17,7 @@ import sys
 import threading
 import time
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from prism import VERSION_STRING
@@ -32,7 +32,15 @@ from prism.overlay.tabcap.policy import (
     should_run,
 )
 from prism.overlay.tabcap.screenshot import from_bgra
-from prism.overlay.tabcap.slot import Action, Press, PressReads, PressSlot, Read, Shot
+from prism.overlay.tabcap.slot import (
+    Action,
+    Press,
+    PressReads,
+    PressSlot,
+    Read,
+    Shot,
+    press_held_to_game,
+)
 from prism.overlay.tabcap.store import Capture, CaptureStore, make_record, stem
 
 if TYPE_CHECKING:  # pragma: nocover
@@ -222,27 +230,22 @@ class TabcapWorker:  # pragma: nocover
         pressed_at_wall: datetime,
     ) -> None:
         state = self.get_state()
-        held_start = False
+        press = Press(press_id, pressed_at, pressed_at_wall, state)
         if state.last_game_start is None:
             # Tab held across the game start: grab after the start
             held_state = self._wait_for_game(press_id)
             if held_state is None:
                 logger.info("Tabcap: outside a game, skipping")
                 return
-            state = held_state
-            assert state.last_game_start is not None
-            held_start = True
-            pressed_at = state.last_game_start
-            pressed_at_wall = datetime.now(UTC) - timedelta(
-                seconds=time.monotonic() - pressed_at
+            press = press_held_to_game(
+                press_id, held_state, time.monotonic(), datetime.now(UTC)
             )
-            logger.info("Tabcap: Tab held across the game start")
+            logger.info(f"Tabcap: Tab held until in a game ({press.held_start=})")
 
-        if not should_run(self._record, state, time.monotonic()):
+        if not should_run(self._record, press.state, time.monotonic()):
             logger.info("Tabcap: no budget or no need, skipping")
             return
 
-        press = Press(press_id, pressed_at, pressed_at_wall, state, held_start)
         with self._cond:
             dropped = self._slot.accept(press)
             self._cond.notify_all()
@@ -251,7 +254,7 @@ class TabcapWorker:  # pragma: nocover
 
         try:
             for attempt, delay_ms in enumerate(press.delays_ms):
-                if not self._wait_until(pressed_at + delay_ms / 1000, press_id):
+                if not self._wait_until(press.at + delay_ms / 1000, press_id):
                     break
                 with self._cond:
                     # Finished by the reader (no retry needed) or replaced
@@ -261,7 +264,7 @@ class TabcapWorker:  # pragma: nocover
                 # The game at the time of the screenshot, not at the press
                 # or the read
                 state = self.get_state()
-                actual_delay_ms = (time.monotonic() - pressed_at) * 1000
+                actual_delay_ms = (time.monotonic() - press.at) * 1000
                 start = time.perf_counter()
                 capture = grabber.grab_all()
                 grab_ms = _ms(start)

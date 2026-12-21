@@ -16,6 +16,14 @@ logger = logging.getLogger(__name__)
 # NOTE: During fast_forward_state the time in game is ~0, so a requeue is missed.
 MIN_SECONDS_IN_GAME_TO_REQUEUE = 10
 
+# Hypixel sends these only in a game. /who gives no list in a pre-game lobby.
+IN_GAME_EVENTS = (
+    EventType.LOBBY_LIST,
+    EventType.BEDWARS_FINAL_KILL,
+    EventType.BEDWARS_DISCONNECT,
+    EventType.BEDWARS_RECONNECT,
+)
+
 
 def join_new_queue(
     controller: OverlayController, state: OverlayState
@@ -87,6 +95,9 @@ def process_event(
     if not state.is_active(controller.settings.only_activate_on_hypixel):
         return state, False
 
+    if event.event_type in IN_GAME_EVENTS:
+        state = state.guess_game()
+
     if event.event_type is EventType.NEW_NICKNAME:
         # User got a new nickname
         logger.info(f"Setting new nickname {event.nick}={state.own_username}")
@@ -132,10 +143,10 @@ def process_event(
         # permanently shown, so we set the preference
         # TODO: Setting for hide_timeout
         time_in_game = state.time_in_game
-        if time_in_game is None:
-            # The game has not started
-            controller.wants_shown = True
-        elif controller.settings.autohide_timeout - time_in_game < 1:
+        if (
+            time_in_game is None
+            or controller.settings.autohide_timeout - time_in_game < 1
+        ):
             # The overlay will be hidden in less than a second
             controller.wants_shown = True
 

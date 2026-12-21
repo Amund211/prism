@@ -5,12 +5,16 @@ guards the slot with its condition.
 """
 
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Final
 
 from prism.overlay.state import OverlayState
 from prism.overlay.tabcap.capture import RawCapture
-from prism.overlay.tabcap.policy import CAPTURE_DELAYS_MS, HELD_START_DELAYS_MS
+from prism.overlay.tabcap.policy import (
+    CAPTURE_DELAYS_MS,
+    HELD_START_DELAYS_MS,
+    HELD_START_MAX_SECONDS,
+)
 
 if TYPE_CHECKING:  # pragma: nocover
     from prism.overlay.tabcap.reader import ReadResult
@@ -29,6 +33,25 @@ class Press:
     @property
     def delays_ms(self) -> tuple[int, ...]:
         return HELD_START_DELAYS_MS if self.held_start else CAPTURE_DELAYS_MS
+
+
+def press_held_to_game(
+    press_id: int, state: OverlayState, now: float, now_wall: datetime
+) -> Press:
+    """The press for a Tab held outside a game until state got in a game"""
+    assert state.last_game_start is not None
+    since_start = now - state.last_game_start
+    if since_start > HELD_START_MAX_SECONDS:
+        # A guessed start: the game is running, so the list is ready
+        return Press(press_id, now, now_wall, state)
+
+    return Press(
+        press_id,
+        state.last_game_start,
+        now_wall - timedelta(seconds=since_start),
+        state,
+        held_start=True,
+    )
 
 
 @dataclass(frozen=True, slots=True)

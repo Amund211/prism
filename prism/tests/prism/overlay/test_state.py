@@ -4,7 +4,7 @@ from collections.abc import Callable, Mapping
 import pytest
 
 from prism.overlay.server import Server
-from prism.overlay.state import OverlayState
+from prism.overlay.state import BedwarsDuelState, OverlayState
 from prism.overlay.tabcap.screenshot import Team
 from tests.prism.overlay.utils import OWN_USERNAME, create_dirty_state, create_state
 
@@ -82,6 +82,24 @@ def test_bedwars_duel_transitions(
     after: OverlayState,
 ) -> None:
     assert transition(before) == after
+
+
+def test_guess_game() -> None:
+    state = create_state(lobby_players={"Player1"}, in_queue=True, now_func=lambda: 100)
+    assert state.guess_game() == create_state(
+        lobby_players={"Player1"}, last_game_start=40, out_of_sync=True
+    )
+
+
+@pytest.mark.parametrize("bedwars_duel", (None, "rush"))
+def test_guess_game_in_game(bedwars_duel: BedwarsDuelState) -> None:
+    state = create_state(
+        last_game_start=95,
+        bedwars_duel=bedwars_duel,
+        teams={"Player1": "red"},
+        now_func=lambda: 100,
+    )
+    assert state.guess_game() is state
 
 
 @pytest.mark.parametrize(

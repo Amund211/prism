@@ -230,15 +230,18 @@ process_event_test_cases_base: tuple[
         ),
         LobbyListEvent([OWN_USERNAME, "Player1", "Player2"]),
         create_controller(
+            # /who works only in a game: guess the start
             state=create_state(
-                lobby_players={OWN_USERNAME, "Player1", "Player2"}, in_queue=False
+                lobby_players={OWN_USERNAME, "Player1", "Player2"},
+                last_game_start=-60,
+                who_in_game=True,
             ),
             wants_shown=True,
         ),
         True,
     ),
     (
-        # NOTE: Not a valid test case any more since /who no longer works in queue
+        # /who no longer works in queue, so this is a game with a missed start
         "lobby list in queue",
         create_controller(
             state=create_state(lobby_players={"PersonFromLastLobby"}, in_queue=True),
@@ -247,7 +250,9 @@ process_event_test_cases_base: tuple[
         LobbyListEvent([OWN_USERNAME, "Player1", "Player2"]),
         create_controller(
             state=create_state(
-                lobby_players={OWN_USERNAME, "Player1", "Player2"}, in_queue=True
+                lobby_players={OWN_USERNAME, "Player1", "Player2"},
+                last_game_start=-60,
+                who_in_game=True,
             ),
             wants_shown=True,
         ),
@@ -543,6 +548,7 @@ process_event_test_cases_base: tuple[
         "final kill",
         create_controller(
             state=create_state(
+                last_game_start=1,
                 lobby_players={"Player1", "Player2"},
                 alive_players={"Player1", "Player2"},
             )
@@ -553,7 +559,9 @@ process_event_test_cases_base: tuple[
         ),
         create_controller(
             state=create_state(
-                lobby_players={"Player1", "Player2"}, alive_players={"Player2"}
+                last_game_start=1,
+                lobby_players={"Player1", "Player2"},
+                alive_players={"Player2"},
             )
         ),
         True,
@@ -562,7 +570,9 @@ process_event_test_cases_base: tuple[
         "final kill on already dead player",
         create_controller(
             state=create_state(
-                lobby_players={"Player1", "Player2"}, alive_players={"Player2"}
+                last_game_start=1,
+                lobby_players={"Player1", "Player2"},
+                alive_players={"Player2"},
             )
         ),
         BedwarsFinalKillEvent(
@@ -571,7 +581,9 @@ process_event_test_cases_base: tuple[
         ),
         create_controller(
             state=create_state(
-                lobby_players={"Player1", "Player2"}, alive_players={"Player2"}
+                last_game_start=1,
+                lobby_players={"Player1", "Player2"},
+                alive_players={"Player2"},
             )
         ),
         True,  # TODO: Could be False
@@ -580,6 +592,7 @@ process_event_test_cases_base: tuple[
         "disconnect",
         create_controller(
             state=create_state(
+                last_game_start=1,
                 lobby_players={"Player1", "Player2"},
                 alive_players={"Player1", "Player2"},
             )
@@ -587,7 +600,9 @@ process_event_test_cases_base: tuple[
         BedwarsDisconnectEvent(username="Player1"),
         create_controller(
             state=create_state(
-                lobby_players={"Player1", "Player2"}, alive_players={"Player2"}
+                last_game_start=1,
+                lobby_players={"Player1", "Player2"},
+                alive_players={"Player2"},
             )
         ),
         True,
@@ -596,13 +611,17 @@ process_event_test_cases_base: tuple[
         "disconnect while not alive",
         create_controller(
             state=create_state(
-                lobby_players={"Player1", "Player2"}, alive_players={"Player2"}
+                last_game_start=1,
+                lobby_players={"Player1", "Player2"},
+                alive_players={"Player2"},
             )
         ),
         BedwarsDisconnectEvent(username="Player1"),
         create_controller(
             state=create_state(
-                lobby_players={"Player1", "Player2"}, alive_players={"Player2"}
+                last_game_start=1,
+                lobby_players={"Player1", "Player2"},
+                alive_players={"Player2"},
             )
         ),
         True,  # TODO: Could be False
@@ -610,12 +629,16 @@ process_event_test_cases_base: tuple[
     (
         "disconnect while not in lobby",
         create_controller(
-            state=create_state(lobby_players={"Player2"}, alive_players={"Player2"})
+            state=create_state(
+                last_game_start=1, lobby_players={"Player2"}, alive_players={"Player2"}
+            )
         ),
         BedwarsDisconnectEvent(username="Player1"),
         create_controller(
             state=create_state(
-                lobby_players={"Player2", "Player1"}, alive_players={"Player2"}
+                last_game_start=1,
+                lobby_players={"Player2", "Player1"},
+                alive_players={"Player2"},
             )
         ),
         True,
@@ -624,12 +647,16 @@ process_event_test_cases_base: tuple[
         "disconnect while not in lobby, but alive somehow",
         create_controller(
             state=create_state(
-                lobby_players={"Player2"}, alive_players={"Player1", "Player2"}
+                last_game_start=1,
+                lobby_players={"Player2"},
+                alive_players={"Player1", "Player2"},
             )
         ),
         BedwarsDisconnectEvent(username="Player1"),
         create_controller(
-            state=create_state(lobby_players={"Player2"}, alive_players={"Player2"})
+            state=create_state(
+                last_game_start=1, lobby_players={"Player2"}, alive_players={"Player2"}
+            )
         ),
         True,
     ),
@@ -637,12 +664,15 @@ process_event_test_cases_base: tuple[
         "reconnect",
         create_controller(
             state=create_state(
-                lobby_players={"Player1", "Player2"}, alive_players={"Player2"}
+                last_game_start=1,
+                lobby_players={"Player1", "Player2"},
+                alive_players={"Player2"},
             )
         ),
         BedwarsReconnectEvent(username="Player1"),
         create_controller(
             state=create_state(
+                last_game_start=1,
                 lobby_players={"Player1", "Player2"},
                 alive_players={"Player1", "Player2"},
             )
@@ -653,13 +683,17 @@ process_event_test_cases_base: tuple[
         "disconnect while alive",
         create_controller(
             state=create_state(
-                lobby_players={"Player1", "Player2"}, alive_players={"Player2"}
+                last_game_start=1,
+                lobby_players={"Player1", "Player2"},
+                alive_players={"Player2"},
             )
         ),
         BedwarsReconnectEvent(username="Player2"),
         create_controller(
             state=create_state(
-                lobby_players={"Player1", "Player2"}, alive_players={"Player2"}
+                last_game_start=1,
+                lobby_players={"Player1", "Player2"},
+                alive_players={"Player2"},
             )
         ),
         True,  # TODO: Could be False
@@ -667,11 +701,14 @@ process_event_test_cases_base: tuple[
     (
         "reconnect while not in lobby",
         create_controller(
-            state=create_state(lobby_players={"Player2"}, alive_players={"Player2"})
+            state=create_state(
+                last_game_start=1, lobby_players={"Player2"}, alive_players={"Player2"}
+            )
         ),
         BedwarsReconnectEvent(username="Player1"),
         create_controller(
             state=create_state(
+                last_game_start=1,
                 lobby_players={"Player1", "Player2"},
                 alive_players={"Player1", "Player2"},
             )
@@ -682,12 +719,15 @@ process_event_test_cases_base: tuple[
         "reconnect while not in lobby, but alive somehow",
         create_controller(
             state=create_state(
-                lobby_players={"Player2"}, alive_players={"Player1", "Player2"}
+                last_game_start=1,
+                lobby_players={"Player2"},
+                alive_players={"Player1", "Player2"},
             )
         ),
         BedwarsReconnectEvent(username="Player1"),
         create_controller(
             state=create_state(
+                last_game_start=1,
                 lobby_players={"Player1", "Player2"},
                 alive_players={"Player1", "Player2"},
             )
@@ -763,14 +803,18 @@ process_event_test_cases_base: tuple[
     ),
     (
         "final kill on player not in lobby",
-        create_controller(state=create_state(lobby_players={"Player2"})),
+        create_controller(
+            state=create_state(last_game_start=1, lobby_players={"Player2"})
+        ),
         BedwarsFinalKillEvent(
             dead_player="Player1",
             raw_message="Player1 was killed by Player2. FINAL KILL!",
         ),
         create_controller(
             state=create_state(
-                lobby_players={"Player2", "Player1"}, alive_players={"Player2"}
+                last_game_start=1,
+                lobby_players={"Player2", "Player1"},
+                alive_players={"Player2"},
             )
         ),
         True,
@@ -779,7 +823,9 @@ process_event_test_cases_base: tuple[
         "final kill on player not in lobby, but alive somehow",
         create_controller(
             state=create_state(
-                lobby_players={"Player2"}, alive_players={"Player1", "Player2"}
+                last_game_start=1,
+                lobby_players={"Player2"},
+                alive_players={"Player1", "Player2"},
             )
         ),
         BedwarsFinalKillEvent(
@@ -787,7 +833,9 @@ process_event_test_cases_base: tuple[
             raw_message="Player1 was killed by Player2. FINAL KILL!",
         ),
         create_controller(
-            state=create_state(lobby_players={"Player2"}, alive_players={"Player2"})
+            state=create_state(
+                last_game_start=1, lobby_players={"Player2"}, alive_players={"Player2"}
+            )
         ),
         True,
     ),
@@ -1649,18 +1697,12 @@ FAST_FORWARD_STATE_CASES: Final = (
             f"{CHAT}ONLINE: Player1, Player2, MYIGN, Player4",
             f"{CHAT}Of6neF has joined (4/12)!",
         ),
+        # Old log: /who in the queue guesses a game, and the join leaves it
         create_controller(
+            game_ended_event_set=True,
             state=create_state(
-                own_username="MYIGN",
-                lobby_players={
-                    "MYIGN",
-                    "Player1",
-                    "Player2",
-                    "Player4",
-                },
-                out_of_sync=False,
-                in_queue=True,
-            )
+                own_username="MYIGN", lobby_players={"MYIGN"}, in_queue=True
+            ),
         ),
     ),
     (
@@ -1671,11 +1713,8 @@ FAST_FORWARD_STATE_CASES: Final = (
             f"{CHAT}EIfDv has joined (4/12)!",
         ),
         create_controller(
-            state=create_state(
-                own_username="Me",
-                lobby_players={"Player1", "Player2", "Me", "Player4"},
-                in_queue=True,
-            )
+            game_ended_event_set=True,
+            state=create_state(own_username="Me", lobby_players={"Me"}, in_queue=True),
         ),
     ),
     (
@@ -2154,6 +2193,143 @@ def test_process_events_requeue_after_eliminated() -> None:
     )
 
 
+def test_process_events_rejoin() -> None:
+    """A rejoin has no start line: guess the start from the in-game lines"""
+    controller = create_controller(
+        state=create_state(own_username="Me", now_func=lambda: 100)
+    )
+
+    process_events(
+        parse_loglines(
+            (
+                f"{CHAT}Sending you to mini72J!",
+                f"{CHAT}       ",
+                f"{CHAT}To leave Bed Wars, type /lobby",
+                f"{CHAT}Me reconnected.",
+            )
+        ),
+        controller,
+    )
+    assert controller.state == create_state(
+        own_username="Me", lobby_players={"Me"}, last_game_start=40, out_of_sync=True
+    )
+    assert not controller.autowho_event.is_set()
+
+    # Tabcap reads are from this game
+    process_events(
+        (
+            TabcapReadEvent(
+                40, {"Player2": "red"}, press_id=1, players={"Player2": "red"}, unread=0
+            ),
+        ),
+        controller,
+    )
+    assert controller.state.teams == frozenset({("Player2", "red")})
+
+    process_events(
+        parse_loglines(
+            (
+                f"{CHAT}Player1 was killed by Player2.",
+                f"{CHAT}ONLINE: Player3, Player4, Player5, Player6, Player2",
+            )
+        ),
+        controller,
+    )
+    assert controller.state == create_state(
+        own_username="Me",
+        lobby_players={"Player2", "Player3", "Player4", "Player5", "Player6"},
+        last_game_start=40,
+        teams={"Player2": "red"},
+        who_in_game=True,
+    )
+    assert controller.wants_shown is True
+
+
+@pytest.mark.parametrize(
+    "event",
+    (
+        BedwarsFinalKillEvent(dead_player="Player1", raw_message="Player1 died"),
+        BedwarsDisconnectEvent("Player1"),
+        BedwarsReconnectEvent("Player1"),
+        LobbyListEvent(["Player1"]),
+    ),
+)
+def test_process_event_in_game_line(event: Event) -> None:
+    """Outside a game, guess the start. In a game, keep it"""
+    controller = create_controller(state=create_state(now_func=lambda: 100))
+    guessed, _ = process_event(controller, event)
+    assert guessed.last_game_start == 40
+    assert "Player1" in guessed.lobby_players
+
+    controller.state = create_state(last_game_start=95, now_func=lambda: 100)
+    kept, _ = process_event(controller, event)
+    assert kept.last_game_start == 95
+
+
+def test_process_events_final_kill_after_game_end() -> None:
+    """
+    Final kills just after the end line guess a game that is over
+
+    NOTE: This is not the behavior we want, but we accept it: only 5 of ~5700 game
+          ends in real logs have such lines, and the next lobby swap ends the game.
+    """
+    controller = create_controller(
+        state=create_state(
+            own_username="Me",
+            lobby_players={"Me", "Player1"},
+            last_game_start=1,
+            now_func=lambda: 100,
+        )
+    )
+
+    process_events(
+        parse_loglines(
+            (
+                f"{CHAT}                    1st Killer - [MVP+] Player2 - 10",
+                f"{CHAT}                   2nd Killer - [MVP+] Me - 6",
+                f"{CHAT}                 3rd Killer - [MVP+] Player3 - 6",
+                f"{CHAT}",
+                f"{CHAT}▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬",  # noqa: E501
+                f"{CHAT}+7 Slumber Tickets (Time Played)",
+                f"{CHAT}+60 tokens! (Win)",
+                f"{CHAT}+26 Slumber Tickets (Win)",
+                f"{CHAT}",
+                f"{CHAT}TEAM ELIMINATED > Yellow Team has been eliminated!",
+                f"{CHAT}",
+                f"{CHAT}",
+                f"{CHAT}BED DESTRUCTION > Yellow Bed was destroyed by Player1!",
+                f"{CHAT}",
+                f"{CHAT}Player4 was killed by Player1. FINAL KILL!",
+                f"{CHAT}Player5 was killed by Player1. FINAL KILL!",
+                f"{CHAT}Player6 was killed by Player1. FINAL KILL!",
+            )
+        ),
+        controller,
+    )
+    assert controller.state == create_state(
+        own_username="Me",
+        lobby_players={"Player4", "Player5", "Player6"},
+        alive_players=set(),
+        last_game_start=40,
+        out_of_sync=True,
+    )
+
+    process_events(parse_loglines((f"{CHAT}Sending you to mini5CH!",)), controller)
+    assert controller.state == create_state(own_username="Me")
+
+
+def test_process_event_requeue_from_guessed_game() -> None:
+    controller = create_controller(state=create_state(now_func=lambda: 100))
+    process_events(
+        (
+            BedwarsReconnectEvent("Player1"),
+            LobbyJoinEvent("VNkQSmXugzD", player_count=1, player_cap=16),
+        ),
+        controller,
+    )
+    assert controller.state == create_state(lobby_players={OWN_USERNAME}, in_queue=True)
+
+
 @pytest.mark.parametrize(
     "loglines, resulting_controller",
     (
@@ -2171,7 +2347,11 @@ def test_process_events_requeue_after_eliminated() -> None:
         (
             (f"{CHAT}ONLINE: Player1, Player2",),
             create_controller(
-                state=create_state(lobby_players={"Player1", "Player2"}),
+                state=create_state(
+                    lobby_players={"Player1", "Player2"},
+                    last_game_start=-60,
+                    who_in_game=True,
+                ),
                 redraw_event_set=True,
                 wants_shown=True,
             ),
