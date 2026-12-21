@@ -49,7 +49,8 @@ def _for_game(record: RunRecord, game_start: float | None) -> RunRecord:
 
 
 def _tokens(record: RunRecord, now: float) -> float:
-    refill = (now - record.tokens_at) / NO_TAB_REFILL_SECONDS
+    # now can be before tokens_at: the read thread checks at the press time
+    refill = max(0.0, now - record.tokens_at) / NO_TAB_REFILL_SECONDS
     return min(NO_TAB_BUDGET, record.tokens + refill)
 
 

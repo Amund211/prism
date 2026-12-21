@@ -118,6 +118,9 @@ ALL_TEAMS: dict[str, Team] = {"Alice": "red", "Bob": "blue"}
         (RunRecord(GAME, tokens=0.0, tokens_at=NOW), state(), NOW + 19, False),
         (RunRecord(GAME, tokens=0.0, tokens_at=NOW), state(), NOW + 20, True),
         (RunRecord(GAME, tokens=0.5, tokens_at=NOW), state(), NOW + 10, True),
+        # The read thread checks at the press time, which can be before the
+        # last after_read: no negative refill
+        (RunRecord(GAME, tokens=1.0, tokens_at=NOW), state(), NOW - 1, True),
         # Cost: a long no-tab streak does not stop tabcap
         (RunRecord(GAME, no_tab_streak=10), state(), NOW, True),
         # A record of another game counts as a new record
