@@ -27,7 +27,7 @@ from prism.overlay.tabcap.policy import (
     known_names,
     should_run,
 )
-from prism.overlay.tabcap.screenshot import Team, from_bgra
+from prism.overlay.tabcap.screenshot import from_bgra
 from prism.overlay.tabcap.store import Capture, CaptureStore, make_record, stem
 
 if TYPE_CHECKING:  # pragma: nocover
@@ -190,7 +190,7 @@ class TabcapWorker:  # pragma: nocover
             return
 
         tab_found = False
-        read: tuple[float | None, list[str], dict[str, Team]] | None = None
+        read: tuple[float | None, list[str], "ReadResult | None"] | None = None
         for attempt, delay_ms in enumerate(CAPTURE_DELAYS_MS):
             if not self._wait_until(pressed_at + delay_ms / 1000, press_id):
                 break
@@ -201,7 +201,7 @@ class TabcapWorker:  # pragma: nocover
             # across the game start, or accept reads outside a detected game.
             state = self.get_state()
             known = known_names(state)
-            teams, found = self._capture(
+            result = self._capture(
                 grabber,
                 read_teams,
                 known,
@@ -210,23 +210,31 @@ class TabcapWorker:  # pragma: nocover
                 attempt=attempt,
                 delay_ms=delay_ms,
             )
+            found = result is not None and result.tab_found
             tab_found = tab_found or found
-            read = (state.last_game_start, known, teams)
-            if teams:
-                self.put_event(TabcapReadEvent(state.last_game_start, teams))
+            # A failed retry must not replace a read with a tab list
+            if read is None or found:
+                read = (state.last_game_start, known, result)
+            if result is not None and result.teams:
+                self.put_event(TabcapReadEvent(state.last_game_start, result.teams))
                 break
 
         if read is None:
             return  # Released before the first screenshot
 
-        game_start, known, teams = read
+        game_start, known, result = read
         self._record = after_read(
             self._record,
             game_start=game_start,
             now=time.monotonic(),
             tab_found=tab_found,
             known=known,
-            teams=teams,
+            players=(
+                [(p.name, p.snapped) for p in result.players]
+                if result is not None
+                else []
+            ),
+            unread=result.unread if result is not None else 0,
         )
         if self._record.no_tab_streak == NO_TAB_HINT_STREAK:
             logger.warning(
@@ -244,8 +252,8 @@ class TabcapWorker:  # pragma: nocover
         pressed_at_wall: datetime,
         attempt: int,
         delay_ms: int,
-    ) -> tuple[dict[str, Team], bool]:
-        """The teams, and if the tab list was found"""
+    ) -> "ReadResult | None":
+        """The read, or None if it failed"""
         actual_delay_ms = (time.monotonic() - pressed_at) * 1000
         start = time.perf_counter()
         capture = grabber.grab_all()
@@ -301,7 +309,7 @@ class TabcapWorker:  # pragma: nocover
             except Exception:
                 logger.exception("Tabcap: failed to queue the capture")
 
-        return teams, tab_found
+        return result
 
 
 def _ms(start: float) -> float:  # pragma: nocover

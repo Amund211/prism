@@ -1,10 +1,9 @@
 """When to take tab-list screenshots, and what to read from them"""
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable
 from dataclasses import dataclass, replace
 
 from prism.overlay.state import OverlayState
-from prism.overlay.tabcap.screenshot import Team
 
 # Delays after the Tab press. The game draws the list from ~30 ms. The retry
 # runs only if the first read finds no team. Stops when Tab is released.
@@ -36,6 +35,11 @@ class RunRecord:
     tokens: float = NO_TAB_BUDGET
     tokens_at: float = 0.0
     no_tab_streak: int = 0
+    # The last read with a tab list (casefolded names)
+    last_names: frozenset[str] = frozenset()
+    # New (not snapped) names of the last read that the read before did not give
+    unconfirmed: frozenset[str] = frozenset()
+    unread: int = 0
 
 
 def _for_game(record: RunRecord, game_start: float | None) -> RunRecord:
@@ -67,10 +71,18 @@ def _wants_read(record: RunRecord, state: OverlayState) -> bool:
     if record.tab_reads == 0:
         return True
 
-    with_team = {name.casefold() for name, _ in state.teams}
+    # The last read is not confirmed. A new name that is now known (late /who)
+    # needs no second read.
+    known = {name.casefold() for name in known_names(state)}
+    if record.unread > 0 or record.unconfirmed - known:
+        return True
+
+    # A name read with no team (respawning, spectator) is read: a retry gives
+    # no team
+    read = {name.casefold() for name, _ in state.teams} | record.last_names
     tries = dict(record.tries)
     return any(
-        name not in with_team and tries.get(name, 0) < MAX_TRIES
+        name not in read and tries.get(name, 0) < MAX_TRIES
         for name in (name.casefold() for name in state.lobby_players)
     )
 
@@ -92,9 +104,15 @@ def after_read(
     now: float,
     tab_found: bool,
     known: Iterable[str],
-    teams: Mapping[str, Team],
+    players: Iterable[tuple[str, bool]],
+    unread: int,
 ) -> RunRecord:
-    """The record after the screenshots of one Tab press"""
+    """
+    The record after the screenshots of one Tab press
+
+    players: (name, snapped to a known name), also the rows with no team
+    unread: player rows that gave no name
+    """
     record = _for_game(record, game_start)
 
     if not tab_found:
@@ -105,14 +123,20 @@ def after_read(
             no_tab_streak=record.no_tab_streak + 1,
         )
 
-    read = {name.casefold() for name in teams}
+    players = [(name.casefold(), snapped) for name, snapped in players]
+    # A name with no team (respawning, spectator) is read: a retry gives no team
+    read = frozenset(name for name, _ in players)
     tries = dict(record.tries)
     for name in {name.casefold() for name in known} - read:
         tries[name] = tries.get(name, 0) + 1
 
+    new = {name for name, snapped in players if not snapped}
     return replace(
         record,
         tab_reads=record.tab_reads + 1,
         tries=frozenset(tries.items()),
         no_tab_streak=0,
+        last_names=read,
+        unconfirmed=frozenset(new - record.last_names),
+        unread=unread,
     )
