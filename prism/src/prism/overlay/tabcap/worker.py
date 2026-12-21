@@ -404,8 +404,11 @@ class TabcapWorker:  # pragma: nocover
 
         teams = result.teams if result is not None else {}
         tab_found = result is not None and result.tab_found
+        players = result.players if result is not None else []
+        unread = result.unread if result is not None else 0
         logger.info(
-            f"Tabcap: {len(teams)} teams of {len(shot.known)} known, "
+            f"Tabcap: {len(players)} players in {len(set(teams.values()))} teams, "
+            f"{unread} unread, {len(shot.known)} known names, "
             f"grab at +{shot.actual_delay_ms:.0f} ms, "
             f"queue {queue_ms:.0f} ms, read {read_ms:.0f} ms"
         )
@@ -428,8 +431,8 @@ class TabcapWorker:  # pragma: nocover
                     tab_found=tab_found,
                     rows=result.rows if result is not None else [],
                     teams=teams,
-                    players=result.players if result is not None else [],
-                    unread=result.unread if result is not None else 0,
+                    players=players,
+                    unread=unread,
                     error=error,
                     timing_ms={
                         "grab": shot.grab_ms,
