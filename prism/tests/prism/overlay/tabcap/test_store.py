@@ -10,6 +10,7 @@ from PIL import Image
 
 from prism.overlay.tabcap.capture import Monitor
 from prism.overlay.tabcap.reader.policy import RowRead
+from prism.overlay.tabcap.reader.read import PlayerRead
 from prism.overlay.tabcap.store import (
     Capture,
     CaptureStore,
@@ -58,11 +59,16 @@ def test_make_record() -> None:
         tab_found=True,
         rows=[RowRead("① Player1 20", 0, 212), RowRead("② Player9 3", 1, 224)],
         teams={"Player1": "red"},
+        players=[
+            PlayerRead("Player1", "red", True),
+            PlayerRead("Player9", None, False),
+        ],
+        unread=2,
         error=None,
         timing_ms={"grab": 9.123, "read": 74.85},
     )
     assert record == {
-        "schema": 1,
+        "schema": 2,
         "prism_version": "v1.2.3",
         "model_sha256": "abc",
         "pressed_at": "2026-12-03T13:30:12.481Z",
@@ -82,6 +88,11 @@ def test_make_record() -> None:
             {"y": 224, "col": 1, "text": "② Player9 3"},
         ],
         "teams": {"Player1": "red"},
+        "players": [
+            {"name": "Player1", "team": "red", "snapped": True},
+            {"name": "Player9", "team": None, "snapped": False},
+        ],
+        "unread": 2,
         "error": None,
         "timing_ms": {"grab": 9.1, "read": 74.8},
     }
