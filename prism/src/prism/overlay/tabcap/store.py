@@ -25,11 +25,13 @@ from prism.overlay.tabcap.capture import Monitor
 
 if TYPE_CHECKING:  # pragma: nocover
     from prism.overlay.tabcap.reader.policy import RowRead
+    from prism.overlay.tabcap.reader.read import PlayerRead
     from prism.overlay.tabcap.screenshot import Screenshot
 
 logger = logging.getLogger(__name__)
 
-SCHEMA = 1
+# 2: players and unread
+SCHEMA = 2
 
 MAX_AGE_SECONDS = 30 * 24 * 3600
 MAX_BYTES = 2 * 1024**3
@@ -71,6 +73,8 @@ def make_record(
     tab_found: bool,
     rows: Iterable["RowRead"],
     teams: Mapping[str, str],
+    players: Iterable["PlayerRead"],
+    unread: int,
     error: str | None,
     timing_ms: Mapping[str, float],
 ) -> dict[str, object]:
@@ -94,6 +98,10 @@ def make_record(
         "tab_found": tab_found,
         "rows": [{"y": r.y, "col": r.col, "text": r.text} for r in rows],
         "teams": dict(teams),
+        "players": [
+            {"name": p.name, "team": p.team, "snapped": p.snapped} for p in players
+        ],
+        "unread": unread,
         "error": error,
         "timing_ms": {k: round(v, 1) for k, v in timing_ms.items()},
     }

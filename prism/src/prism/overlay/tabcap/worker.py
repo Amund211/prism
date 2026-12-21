@@ -388,6 +388,8 @@ class TabcapWorker:  # pragma: nocover
                     tab_found=tab_found,
                     rows=result.rows if result is not None else [],
                     teams=teams,
+                    players=result.players if result is not None else [],
+                    unread=result.unread if result is not None else 0,
                     error=error,
                     timing_ms={
                         "grab": shot.grab_ms,
