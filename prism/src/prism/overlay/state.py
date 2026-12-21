@@ -40,6 +40,9 @@ class OverlayState:
     tab_pending: frozenset[tuple[str, int]] = frozenset()
     # A /who reply in this game: tabcap then gives teams only
     who_in_game: bool = False
+    # Lobby names that only tabcap gave. Not known names for the reader: a
+    # misread would make the real row snap to it
+    tab_only: frozenset[str] = frozenset()
     now_func: Callable[[], float] = field(default=time.monotonic, compare=False)
 
     @property
@@ -114,6 +117,7 @@ class OverlayState:
             teams=frozenset(),
             tab_pending=frozenset(),
             who_in_game=False,
+            tab_only=frozenset(),
         )
 
     def join_duel(self) -> Self:
@@ -136,6 +140,7 @@ class OverlayState:
             teams=frozenset(),
             tab_pending=frozenset(),
             who_in_game=False,
+            tab_only=frozenset(),
         )
 
     def _is_current_read(self, game_start: float | None) -> bool:
@@ -182,6 +187,7 @@ class OverlayState:
             return self
 
         read = frozenset(players)
+        known = self.lobby_players | self.alive_players | self.party_members
         if unread == 0:
             dead = self.lobby_players - self.alive_players
             new_state = replace(
@@ -190,9 +196,9 @@ class OverlayState:
                 alive_players=read - dead,
                 tab_pending=frozenset(),
                 out_of_sync=False,
+                tab_only=read - (known - self.tab_only),
             )
         else:
-            known = self.lobby_players | self.alive_players | self.party_members
             pending = dict(self.tab_pending)
             new = read - known
             confirmed = {
@@ -206,7 +212,11 @@ class OverlayState:
             new_pending = {name: press_id for name in new - confirmed} | {
                 name: pid for name, pid in pending.items() if name not in add
             }
-            new_state = replace(new_state, tab_pending=frozenset(new_pending.items()))
+            new_state = replace(
+                new_state,
+                tab_pending=frozenset(new_pending.items()),
+                tab_only=self.tab_only | confirmed,
+            )
 
         return self if new_state == self else new_state
 
@@ -252,15 +262,26 @@ class OverlayState:
     def add_to_lobby(self, username: str) -> Self:
         """Add the given username to the lobby"""
         return replace(
-            self,
+            self._confirm(username),
             lobby_players=self.lobby_players | {username},
             alive_players=self.alive_players | {username},
         )
 
+    def _confirm(self, username: str) -> Self:
+        """A source other than tabcap gave this name"""
+        if username not in self.tab_only:
+            return self
+        return replace(self, tab_only=self.tab_only - {username})
+
     def set_lobby(self, new_lobby: Iterable[str]) -> Self:
         """Set the lobby to be the given lobby"""
         new_lobby_set = frozenset(new_lobby)
-        return replace(self, lobby_players=new_lobby_set, alive_players=new_lobby_set)
+        return replace(
+            self,
+            lobby_players=new_lobby_set,
+            alive_players=new_lobby_set,
+            tab_only=frozenset(),
+        )
 
     def set_who_lobby(self, new_lobby: Iterable[str]) -> Self:
         """Set the lobby from a /who reply. It wins over tabcap for the game"""
@@ -279,9 +300,13 @@ class OverlayState:
         if username not in self.alive_players:
             # If the player was missing from lobby_players (due to missing /who)
             # we now know that they are, in fact, in the lobby, so simply add them
-            return replace(self, lobby_players=self.lobby_players | {username})
+            return replace(
+                self._confirm(username), lobby_players=self.lobby_players | {username}
+            )
 
-        return replace(self, alive_players=self.alive_players - {username})
+        return replace(
+            self._confirm(username), alive_players=self.alive_players - {username}
+        )
 
     def mark_alive(self, username: str) -> Self:
         """Mark the given username as alive"""
@@ -290,9 +315,11 @@ class OverlayState:
             logger.warning(
                 f"Tried marking {username} as alive, but they were already alive!"
             )
-            new_state = self
+            new_state = self._confirm(username)
         else:
-            new_state = replace(self, alive_players=self.alive_players | {username})
+            new_state = replace(
+                self._confirm(username), alive_players=self.alive_players | {username}
+            )
 
         if username not in self.lobby_players:
             logger.warning(

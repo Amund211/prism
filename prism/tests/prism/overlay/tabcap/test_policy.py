@@ -50,6 +50,16 @@ def test_known_names() -> None:
     assert known_names(OverlayState()) == []
 
 
+def test_known_names_leaves_out_tab_only_names() -> None:
+    # A misread name would otherwise snap the real row to it for the game
+    state = OverlayState(
+        lobby_players=frozenset(("a", "b")),
+        alive_players=frozenset(("a", "b")),
+        tab_only=frozenset(("b",)),
+    )
+    assert known_names(state) == ["a"]
+
+
 def state(
     lobby: frozenset[str] = LOBBY,
     teams: dict[str, Team] | None = None,

@@ -192,6 +192,7 @@ def test_add_teams_drop_log_level(
                 alive_players={OWN_USERNAME, "Player4", "Player5"},
                 last_game_start=1,
                 teams={"Player3": "red"},
+                tab_only={"Player4", "Player5"},
             ),
         ),
         # Clean read: clears the pending names
@@ -199,7 +200,25 @@ def test_add_teams_drop_log_level(
             create_state(last_game_start=1, tab_pending={"Player4": 1}),
             {"Player5": "red"},
             0,
-            create_state(lobby_players={"Player5"}, last_game_start=1),
+            create_state(
+                lobby_players={"Player5"}, last_game_start=1, tab_only={"Player5"}
+            ),
+        ),
+        # Clean read: a tab-only name read again stays tab-only. A misread that a
+        # later read does not show goes away.
+        (
+            create_state(
+                lobby_players={"Player1", "Pl4yer2"},
+                last_game_start=1,
+                tab_only={"Player1", "Pl4yer2"},
+            ),
+            {"Player1": "red", "Player2": "red"},
+            0,
+            create_state(
+                lobby_players={"Player1", "Player2"},
+                last_game_start=1,
+                tab_only={"Player1", "Player2"},
+            ),
         ),
         # Unread rows: known names are added, new names wait for a read of
         # another press
@@ -219,6 +238,7 @@ def test_add_teams_drop_log_level(
                 last_game_start=1,
                 out_of_sync=True,
                 tab_pending={"Player5": 2, "Player6": 1},
+                tab_only={"Player4"},
             ),
         ),
         # A dead player that is read again stays dead
@@ -285,6 +305,28 @@ def test_add_players_no_change(
     assert state.add_players(game_start, 2, players, unread) is state
 
 
+@pytest.mark.parametrize(
+    "transition",
+    (
+        lambda state: state.add_to_lobby("Player1"),
+        lambda state: state.mark_dead("Player1"),
+        lambda state: state.mark_alive("Player1"),
+        lambda state: state.set_lobby(["Player1"]),
+        OverlayState.clear_lobby,
+    ),
+)
+def test_other_source_confirms_tab_only_name(
+    transition: Callable[[OverlayState], OverlayState],
+) -> None:
+    state = create_state(
+        lobby_players={"Player1", "Player2"},
+        alive_players={"Player2"},
+        last_game_start=1,
+        tab_only={"Player1"},
+    )
+    assert transition(state).tab_only == frozenset()
+
+
 def test_who_lobby_outside_a_game() -> None:
     state = create_state(lobby_players={"Player1"})
     assert state.set_who_lobby(["Player3"]) == create_state(lobby_players={"Player3"})
@@ -315,11 +357,16 @@ def test_game_change_clears_tabcap_lobby(
     transition: Callable[[OverlayState], OverlayState],
 ) -> None:
     state = create_state(
-        last_game_start=1, tab_pending={"Player2": 1}, who_in_game=True
+        lobby_players={"Player3"},
+        last_game_start=1,
+        tab_pending={"Player2": 1},
+        who_in_game=True,
+        tab_only={"Player3"},
     )
     after = transition(state)
     assert after.tab_pending == frozenset()
     assert not after.who_in_game
+    assert after.tab_only == frozenset()
 
 
 def test_set_lobby_keeps_teams() -> None:

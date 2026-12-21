@@ -997,6 +997,7 @@ process_event_test_cases_base: tuple[
                 lobby_players={"Player2", "Player3"},
                 last_game_start=1,
                 teams={"Player2": "red"},
+                tab_only={"Player2", "Player3"},
             )
         ),
         True,
