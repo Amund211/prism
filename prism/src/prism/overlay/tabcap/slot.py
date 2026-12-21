@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Final
 
 from prism.overlay.state import OverlayState
 from prism.overlay.tabcap.capture import RawCapture
+from prism.overlay.tabcap.policy import CAPTURE_DELAYS_MS, HELD_START_DELAYS_MS
 
 if TYPE_CHECKING:  # pragma: nocover
     from prism.overlay.tabcap.reader import ReadResult
@@ -22,6 +23,12 @@ class Press:
     at_wall: datetime
     # The state at the press, to check should_run again before the read
     state: OverlayState
+    # Tab held across the game start: `at` is the game start
+    held_start: bool = False
+
+    @property
+    def delays_ms(self) -> tuple[int, ...]:
+        return HELD_START_DELAYS_MS if self.held_start else CAPTURE_DELAYS_MS
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,6 +43,13 @@ class Shot:
     # The game and the names at the time of the screenshot, not at the read
     game_start: float | None
     known: list[str]
+
+    @property
+    def since_start_ms(self) -> float | None:
+        """Grab start - game start"""
+        if self.game_start is None:
+            return None
+        return (self.grabbed_at - self.game_start) * 1000 - self.grab_ms
 
 
 @dataclass(frozen=True, slots=True)

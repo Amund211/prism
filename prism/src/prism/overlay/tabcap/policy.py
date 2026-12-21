@@ -8,6 +8,10 @@ from prism.overlay.state import OverlayState
 # Delays after the Tab press. The game draws the list from ~30 ms. The retry
 # runs only if the first read finds no team. Stops when Tab is released.
 CAPTURE_DELAYS_MS = (150, 300)
+# Delays after the game start, for a Tab press held across it. In video, the
+# list has teams 0.2-0.3 s after the start line shows in chat; prism sees the
+# line a bit later.
+HELD_START_DELAYS_MS = (500, 1500)
 
 # Run limits: the most information for the least lag in the game.
 # Good reads (tab list found) per game. Then we are satisfied.
@@ -104,6 +108,7 @@ def after_read(
     game_start: float | None,
     now: float,
     tab_found: bool,
+    teams_found: bool,
     known: Iterable[str],
     players: Iterable[tuple[str, bool]],
     unread: int,
@@ -111,6 +116,7 @@ def after_read(
     """
     The record after the screenshots of one Tab press
 
+    teams_found: a read gave at least one team
     players: (name, snapped to a known name), also the rows with no team
     unread: player rows that gave no name
     """
@@ -122,6 +128,17 @@ def after_read(
             tokens=_tokens(record, now) - 1,
             tokens_at=now,
             no_tab_streak=record.no_tab_streak + 1,
+        )
+
+    if not teams_found:
+        # A list with no teams is from before the teams are set (pre-game, or
+        # the first frames after the start). Its names must not count as read.
+        # A token limits a list the reader never gets teams from.
+        return replace(
+            record,
+            tokens=_tokens(record, now) - 1,
+            tokens_at=now,
+            no_tab_streak=0,
         )
 
     players = [(name.casefold(), snapped) for name, snapped in players]

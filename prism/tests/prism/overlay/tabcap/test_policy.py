@@ -1,8 +1,11 @@
+from dataclasses import replace
+
 import pytest
 
 from prism.overlay.state import OverlayState
 from prism.overlay.tabcap.policy import (
     CAPTURE_DELAYS_MS,
+    HELD_START_DELAYS_MS,
     MAX_TAB_READS,
     MAX_TRIES,
     NO_TAB_BUDGET,
@@ -23,6 +26,9 @@ LOBBY = frozenset(("Alice", "Bob"))
 def test_capture_delays_ms() -> None:
     # One capture once the list shows, and one retry
     assert CAPTURE_DELAYS_MS == (150, 300)
+    # After the game start, for Tab held across it. The list has teams
+    # 0.2-0.3 s after the start line shows in chat.
+    assert HELD_START_DELAYS_MS == (500, 1500)
 
 
 def test_limits() -> None:
@@ -304,9 +310,51 @@ def test_after_read(
             game_start=game_start,
             now=NOW,
             tab_found=tab_found,
+            teams_found=tab_found,
             known=known,
             players=players,
             unread=unread,
         )
         == result
     )
+
+
+def test_after_read_no_teams() -> None:
+    # A tab list with names and no teams: the pre-game list, or the first
+    # frames after the game start. Not a good read, and its names are not
+    # read. It uses a token, so a list the reader never gets teams from
+    # cannot run on every press. It shows the key is right, so the no-tab
+    # streak ends.
+    record = RunRecord(
+        GAME,
+        tab_reads=1,
+        no_tab_streak=2,
+        tries=frozenset({("bob", 1)}),
+        tokens=1.0,
+        tokens_at=NOW - 5,
+        last_names=frozenset({"alice"}),
+        unconfirmed=frozenset({"alice"}),
+        unread=1,
+    )
+    assert after_read(
+        record,
+        game_start=GAME,
+        now=NOW,
+        tab_found=True,
+        teams_found=False,
+        known=["Alice", "Bob"],
+        players=[("Alice", True), ("Bob", True), ("Carol", False)],
+        unread=0,
+    ) == replace(record, no_tab_streak=0, tokens=0.25, tokens_at=NOW)
+
+    # A new game starts a new record
+    assert after_read(
+        record,
+        game_start=GAME + 1,
+        now=NOW,
+        tab_found=True,
+        teams_found=False,
+        known=["Alice"],
+        players=[("Alice", True)],
+        unread=0,
+    ) == RunRecord(GAME + 1, tokens=NO_TAB_BUDGET - 1, tokens_at=NOW)

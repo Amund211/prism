@@ -30,8 +30,8 @@ if TYPE_CHECKING:  # pragma: nocover
 
 logger = logging.getLogger(__name__)
 
-# 2: players and unread
-SCHEMA = 2
+# 2: players and unread. 3: held_start and since_start_ms
+SCHEMA = 3
 
 MAX_AGE_SECONDS = 30 * 24 * 3600
 MAX_BYTES = 2 * 1024**3
@@ -66,6 +66,8 @@ def make_record(
     planned_delay_ms: int,
     actual_delay_ms: float,
     attempt: int,
+    held_start: bool,
+    since_start_ms: float | None,
     monitors: Sequence[Monitor],
     image_size: tuple[int, int],
     known: Sequence[str],
@@ -88,6 +90,10 @@ def make_record(
         "planned_delay_ms": planned_delay_ms,
         "actual_delay_ms": round(actual_delay_ms, 1),
         "attempt": attempt,
+        "held_start": held_start,
+        "since_start_ms": (
+            round(since_start_ms, 1) if since_start_ms is not None else None
+        ),
         "monitors": [
             {"left": m.left, "top": m.top, "width": m.width, "height": m.height}
             for m in monitors
