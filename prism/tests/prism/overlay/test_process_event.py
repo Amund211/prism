@@ -267,6 +267,7 @@ process_event_test_cases_base: tuple[
                 lobby_players={OWN_USERNAME, "Player1", "Player2"},
                 last_game_start=10,
                 now_func=lambda: 11,
+                who_in_game=True,
             ),
             wants_shown=None,
         ),
@@ -287,6 +288,7 @@ process_event_test_cases_base: tuple[
             state=create_state(
                 lobby_players={OWN_USERNAME, "Player1", "Player2"},
                 last_game_start=10,
+                who_in_game=True,
             ),
             wants_shown=True,
         ),
@@ -920,7 +922,9 @@ process_event_test_cases_base: tuple[
         create_controller(
             state=create_state(last_game_start=1, teams={"Player1": "red"})
         ),
-        TabcapReadEvent(game_start=1, teams={"Player1": "blue", "Player2": "aqua"}),
+        TabcapReadEvent(
+            game_start=1, press_id=2, teams={"Player1": "blue", "Player2": "aqua"}
+        ),
         create_controller(
             state=create_state(
                 last_game_start=1, teams={"Player1": "blue", "Player2": "aqua"}
@@ -963,16 +967,77 @@ process_event_test_cases_base: tuple[
     (
         "tabcap read from an old game",
         create_controller(state=create_state(last_game_start=2)),
-        TabcapReadEvent(game_start=1, teams={"Player1": "red"}),
+        TabcapReadEvent(game_start=1, press_id=2, teams={"Player1": "red"}),
         create_controller(state=create_state(last_game_start=2)),
         False,
     ),
     (
         "tabcap read with no teams",
         create_controller(state=create_state(last_game_start=1)),
-        TabcapReadEvent(game_start=1, teams={}),
+        TabcapReadEvent(game_start=1, press_id=2, teams={}),
         create_controller(state=create_state(last_game_start=1)),
         False,
+    ),
+    (
+        "tabcap clean read sets the lobby",
+        create_controller(
+            state=create_state(
+                lobby_players={"Player1"}, last_game_start=1, out_of_sync=True
+            )
+        ),
+        TabcapReadEvent(
+            game_start=1,
+            press_id=2,
+            teams={"Player2": "red"},
+            players={"Player2": "red", "Player3": None},
+            unread=0,
+        ),
+        create_controller(
+            state=create_state(
+                lobby_players={"Player2", "Player3"},
+                last_game_start=1,
+                teams={"Player2": "red"},
+            )
+        ),
+        True,
+    ),
+    (
+        "tabcap read with unread rows keeps a new name pending",
+        create_controller(state=create_state(last_game_start=1)),
+        TabcapReadEvent(
+            game_start=1,
+            press_id=2,
+            teams={"Player2": "red"},
+            players={"Player2": "red"},
+            unread=1,
+        ),
+        create_controller(
+            state=create_state(
+                last_game_start=1, teams={"Player2": "red"}, tab_pending={"Player2": 2}
+            )
+        ),
+        True,
+    ),
+    (
+        "tabcap does not add players when the setting is off",
+        create_controller(
+            settings=make_settings(tabcap_add_players=False),
+            state=create_state(last_game_start=1, out_of_sync=True),
+        ),
+        TabcapReadEvent(
+            game_start=1,
+            press_id=2,
+            teams={"Player2": "red"},
+            players={"Player2": "red"},
+            unread=0,
+        ),
+        create_controller(
+            settings=make_settings(tabcap_add_players=False),
+            state=create_state(
+                last_game_start=1, out_of_sync=True, teams={"Player2": "red"}
+            ),
+        ),
+        True,
     ),
 )
 
@@ -1572,6 +1637,7 @@ FAST_FORWARD_STATE_CASES: Final = (
                 },
                 last_game_start=0,
                 in_queue=False,
+                who_in_game=True,
             ),
         ),
     ),
@@ -1865,6 +1931,7 @@ FAST_FORWARD_STATE_CASES: Final = (
                 alive_players={"Player3"},
                 last_game_start=2.5,
                 bedwars_duel="rush",
+                who_in_game=True,
             ),
         ),
     ),
@@ -1979,6 +2046,7 @@ FAST_FORWARD_STATE_CASES: Final = (
                     "Player15",
                 },
                 last_game_start=1.5,
+                who_in_game=True,
             ),
         ),
     ),

@@ -170,6 +170,158 @@ def test_add_teams_drop_log_level(
     assert [record.levelno for record in caplog.records] == [level]
 
 
+@pytest.mark.parametrize(
+    "state, players, unread, after",
+    (
+        # Clean read: the lobby is the read, also the rows with no team.
+        # Dead players stay dead (a spectator row).
+        (
+            create_state(
+                party_members={OWN_USERNAME, "Player2"},
+                lobby_players={OWN_USERNAME, "Player2", "Player3", "Player6"},
+                alive_players={OWN_USERNAME, "Player2", "Player3"},
+                last_game_start=1,
+                out_of_sync=True,
+                teams={"Player3": "red"},
+            ),
+            {OWN_USERNAME: "red", "Player4": "blue", "Player5": None, "Player6": None},
+            0,
+            create_state(
+                party_members={OWN_USERNAME, "Player2"},
+                lobby_players={OWN_USERNAME, "Player4", "Player5", "Player6"},
+                alive_players={OWN_USERNAME, "Player4", "Player5"},
+                last_game_start=1,
+                teams={"Player3": "red"},
+            ),
+        ),
+        # Clean read: clears the pending names
+        (
+            create_state(last_game_start=1, tab_pending={"Player4": 1}),
+            {"Player5": "red"},
+            0,
+            create_state(lobby_players={"Player5"}, last_game_start=1),
+        ),
+        # Unread rows: known names are added, new names wait for a read of
+        # another press
+        (
+            create_state(
+                party_members={OWN_USERNAME, "Player2"},
+                lobby_players={OWN_USERNAME, "Player3"},
+                last_game_start=1,
+                out_of_sync=True,
+                tab_pending={"Player4": 1, "Player6": 1},
+            ),
+            {"Player2": "red", "Player4": "red", "Player5": None},
+            1,
+            create_state(
+                party_members={OWN_USERNAME, "Player2"},
+                lobby_players={OWN_USERNAME, "Player2", "Player3", "Player4"},
+                last_game_start=1,
+                out_of_sync=True,
+                tab_pending={"Player5": 2, "Player6": 1},
+            ),
+        ),
+        # A dead player that is read again stays dead
+        (
+            create_state(
+                lobby_players={"Player2"}, alive_players=set(), last_game_start=1
+            ),
+            {"Player2": None},
+            1,
+            create_state(
+                lobby_players={"Player2"}, alive_players=set(), last_game_start=1
+            ),
+        ),
+    ),
+)
+def test_add_players(
+    state: OverlayState,
+    players: Mapping[str, Team | None],
+    unread: int,
+    after: OverlayState,
+) -> None:
+    assert state.add_players(1, 2, players, unread) == after
+
+
+@pytest.mark.parametrize(
+    "state, game_start, players, unread",
+    (
+        (create_state(last_game_start=2), 1, {"Player1": "red"}, 0),
+        (create_state(last_game_start=1), None, {"Player1": "red"}, 0),
+        (create_state(), None, {"Player1": "red"}, 0),
+        # A read with no players is no lobby
+        (create_state(lobby_players={"Player1"}, last_game_start=1), 1, {}, 0),
+        # /who in this game wins: tabcap gives teams only
+        (
+            create_state(
+                lobby_players={"Player1"}, last_game_start=1, who_in_game=True
+            ),
+            1,
+            {"Player2": "red"},
+            0,
+        ),
+        # Already in the lobby
+        (
+            create_state(lobby_players={"Player1"}, last_game_start=1),
+            1,
+            {"Player1": "red"},
+            1,
+        ),
+        # The retry of the same press repeats a misread: no confirm
+        (
+            create_state(last_game_start=1, tab_pending={"Player1": 2}),
+            1,
+            {"Player1": "red"},
+            1,
+        ),
+    ),
+)
+def test_add_players_no_change(
+    state: OverlayState,
+    game_start: float | None,
+    players: Mapping[str, Team | None],
+    unread: int,
+) -> None:
+    assert state.add_players(game_start, 2, players, unread) is state
+
+
+def test_who_lobby_outside_a_game() -> None:
+    state = create_state(lobby_players={"Player1"})
+    assert state.set_who_lobby(["Player3"]) == create_state(lobby_players={"Player3"})
+
+
+def test_who_lobby() -> None:
+    state = create_state(
+        lobby_players={"Player1"},
+        last_game_start=1,
+        out_of_sync=True,
+        tab_pending={"Player2": 1},
+        teams={"Player1": "red"},
+    )
+    assert state.set_who_lobby(["Player3"]) == create_state(
+        lobby_players={"Player3"},
+        last_game_start=1,
+        out_of_sync=True,
+        tab_pending={"Player2": 1},
+        teams={"Player1": "red"},
+        who_in_game=True,
+    )
+
+
+@pytest.mark.parametrize(
+    "transition", (OverlayState.join_game, OverlayState.leave_game)
+)
+def test_game_change_clears_tabcap_lobby(
+    transition: Callable[[OverlayState], OverlayState],
+) -> None:
+    state = create_state(
+        last_game_start=1, tab_pending={"Player2": 1}, who_in_game=True
+    )
+    after = transition(state)
+    assert after.tab_pending == frozenset()
+    assert not after.who_in_game
+
+
 def test_set_lobby_keeps_teams() -> None:
     state = create_state(last_game_start=1, teams={"Player1": "red"})
     assert state.set_lobby(["Player2"]).teams == {("Player1", "red")}
