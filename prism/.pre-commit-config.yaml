@@ -23,9 +23,11 @@ repos:
     # uv installs here.
     # `uv run` rather than a bare .venv path: it reconciles the venv with
     # uv.lock first, so a stale checkout still formats at the locked version.
+    # One worker for black and flake8: Python 3.14's forkserver opens a Unix
+    # socket, which the Claude Code sandbox blocks.
     -   id: black
         name: black
-        entry: uv run black
+        entry: uv run black --workers 1
         language: system
         'types_or': [python, pyi]
         require_serial: true
@@ -42,7 +44,7 @@ repos:
         require_serial: true
     -   id: flake8
         name: flake8
-        entry: uv run flake8
+        entry: uv run flake8 --jobs 1
         language: system
         types: [python]
         require_serial: true
@@ -73,7 +75,7 @@ repos:
     # here in its own env.
     -   id: tabcap-train-black
         name: tabcap-train black
-        entry: uv run --directory tabcap-train black .
+        entry: uv run --directory tabcap-train black --workers 1 .
         language: system
         files: ^tabcap-train/
         pass_filenames: false
@@ -85,7 +87,7 @@ repos:
         pass_filenames: false
     -   id: tabcap-train-flake8
         name: tabcap-train flake8
-        entry: uv run --directory tabcap-train flake8 .
+        entry: uv run --directory tabcap-train flake8 --jobs 1 .
         language: system
         files: ^tabcap-train/
         pass_filenames: false
