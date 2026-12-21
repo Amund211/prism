@@ -245,9 +245,13 @@
       // checks, so a run can produce a PR that moves only one file. Expect that
       // for up to a week after each playwright release, with ui-tests red until
       // the second half lands.
+      // So the group waits for a tick on the Dependency Dashboard. Approval
+      // does not bypass the release age: tick only when the npm release is
+      // 7 days old, else the PR still moves only the container.
       matchDatasources: ["npm", "docker"],
       matchPackageNames: ["playwright", "mcr.microsoft.com/playwright"],
       groupName: "playwright",
+      dependencyDashboardApproval: true,
     },
   ],
 }
