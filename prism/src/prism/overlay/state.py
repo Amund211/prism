@@ -261,17 +261,32 @@ class OverlayState:
 
     def add_to_lobby(self, username: str) -> Self:
         """Add the given username to the lobby"""
+        state = self._confirm(username)
         return replace(
-            self._confirm(username),
-            lobby_players=self.lobby_players | {username},
-            alive_players=self.alive_players | {username},
+            state,
+            lobby_players=state.lobby_players | {username},
+            alive_players=state.alive_players | {username},
         )
 
     def _confirm(self, username: str) -> Self:
-        """A source other than tabcap gave this name"""
-        if username not in self.tab_only:
+        """
+        A source other than tabcap gave this name
+
+        Some letters differ only in size in the game font, so a tabcap name that
+        differs only in case is a misread: keep this spelling.
+        """
+        same = {
+            name for name in self.tab_only if name.casefold() == username.casefold()
+        }
+        if not same:
             return self
-        return replace(self, tab_only=self.tab_only - {username})
+        misread = same - {username}
+        return replace(
+            self,
+            tab_only=self.tab_only - same,
+            lobby_players=self.lobby_players - misread,
+            alive_players=self.alive_players - misread,
+        )
 
     def set_lobby(self, new_lobby: Iterable[str]) -> Self:
         """Set the lobby to be the given lobby"""
@@ -297,37 +312,33 @@ class OverlayState:
 
     def mark_dead(self, username: str) -> Self:
         """Mark the given username as dead"""
-        if username not in self.alive_players:
+        state = self._confirm(username)
+        if username not in state.alive_players:
             # If the player was missing from lobby_players (due to missing /who)
             # we now know that they are, in fact, in the lobby, so simply add them
-            return replace(
-                self._confirm(username), lobby_players=self.lobby_players | {username}
-            )
+            return replace(state, lobby_players=state.lobby_players | {username})
 
-        return replace(
-            self._confirm(username), alive_players=self.alive_players - {username}
-        )
+        return replace(state, alive_players=state.alive_players - {username})
 
     def mark_alive(self, username: str) -> Self:
         """Mark the given username as alive"""
+        state = self._confirm(username)
 
-        if username in self.alive_players:
+        if username in state.alive_players:
             logger.warning(
                 f"Tried marking {username} as alive, but they were already alive!"
             )
-            new_state = self._confirm(username)
+            new_state = state
         else:
-            new_state = replace(
-                self._confirm(username), alive_players=self.alive_players | {username}
-            )
+            new_state = replace(state, alive_players=state.alive_players | {username})
 
-        if username not in self.lobby_players:
+        if username not in state.lobby_players:
             logger.warning(
                 f"Marked {username} as alive, but they were not in the lobby! "
                 "Adding them to the lobby."
             )
             new_state = replace(
-                new_state, lobby_players=self.lobby_players | {username}
+                new_state, lobby_players=state.lobby_players | {username}
             )
 
         return new_state
