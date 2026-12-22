@@ -119,7 +119,7 @@ def make_settings_dict(
         "tabcap_enabled": value_or_default(tabcap_enabled, default=True),
         "tabcap_add_players": value_or_default(tabcap_add_players, default=True),
         "tabcap_group_by_teams": value_or_default(tabcap_group_by_teams, default=True),
-        "tabcap_store_captures": value_or_default(tabcap_store_captures, default=True),
+        "tabcap_store_captures": value_or_default(tabcap_store_captures, default=False),
         "autowho": value_or_default(autowho, default=True),
         "autowho_delay": value_or_default(autowho_delay, default=2.0),
         # mypy thinks this is {"name": str}, when it really is just KeyDict
@@ -1042,8 +1042,8 @@ def test_sort_ascending() -> None:
     assert not settings.sort_ascending
 
 
-ALL_ON = TabcapBehavior(
-    listener=True, read=True, add_players=True, group_by_teams=True, store=True
+DEFAULT = TabcapBehavior(
+    listener=True, read=True, add_players=True, group_by_teams=True, store=False
 )
 ALL_OFF = TabcapBehavior(
     listener=False, read=False, add_players=False, group_by_teams=False, store=False
@@ -1053,15 +1053,15 @@ ALL_OFF = TabcapBehavior(
 @pytest.mark.parametrize(
     "settings_dict, capture_supported, behavior",
     (
-        (make_settings_dict(), True, ALL_ON),
+        (make_settings_dict(), True, DEFAULT),
         # Not supported: show on tab still needs the listener
         (make_settings_dict(), False, dataclasses.replace(ALL_OFF, listener=True)),
         (make_settings_dict(show_on_tab=False), False, ALL_OFF),
         # Reading alone needs the listener
-        (make_settings_dict(show_on_tab=False), True, ALL_ON),
+        (make_settings_dict(show_on_tab=False), True, DEFAULT),
         # Parent off: all sub-settings off
         (
-            make_settings_dict(tabcap_enabled=False),
+            make_settings_dict(tabcap_enabled=False, tabcap_store_captures=True),
             True,
             dataclasses.replace(ALL_OFF, listener=True),
         ),
@@ -1070,17 +1070,17 @@ ALL_OFF = TabcapBehavior(
         (
             make_settings_dict(tabcap_add_players=False),
             True,
-            dataclasses.replace(ALL_ON, add_players=False),
+            dataclasses.replace(DEFAULT, add_players=False),
         ),
         (
             make_settings_dict(tabcap_group_by_teams=False),
             True,
-            dataclasses.replace(ALL_ON, group_by_teams=False),
+            dataclasses.replace(DEFAULT, group_by_teams=False),
         ),
         (
-            make_settings_dict(tabcap_store_captures=False),
+            make_settings_dict(tabcap_store_captures=True),
             True,
-            dataclasses.replace(ALL_ON, store=False),
+            dataclasses.replace(DEFAULT, store=True),
         ),
     ),
 )

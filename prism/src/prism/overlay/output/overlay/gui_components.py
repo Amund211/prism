@@ -79,6 +79,72 @@ class ToggleButton:  # pragma: nocover
             self.toggle_callback(self.enabled)
 
 
+class InfoIcon:  # pragma: no coverage
+    """A small icon that shows a text box while the cursor is on it"""
+
+    def __init__(self, parent: tk.Frame, text: str) -> None:
+        self.text = text
+        self.window = parent.winfo_toplevel()
+        self.tooltip: tk.Label | None = None
+
+        self.label = tk.Label(
+            parent,
+            text="?",
+            font=("Consolas", 10, "bold"),
+            foreground="white",
+            background="#3F3F3F",
+            padx=4,
+            pady=0,
+            cursor="question_arrow",
+        )
+        self.label.bind("<Enter>", lambda e: self._show())
+        self.label.bind("<Leave>", lambda e: self._hide())
+        # The page was closed, or the overlay was hidden
+        self.label.bind("<Unmap>", lambda e: self._hide())
+        self.window.bind("<Unmap>", self._on_window_unmap, add="+")
+
+    def _on_window_unmap(self, event: "tk.Event[tk.Misc]") -> None:
+        # Children get the binding of the window too
+        if event.widget is self.window:
+            self._hide()
+
+    def _show(self) -> None:
+        self._hide()
+
+        # In the overlay window, so it is visible wherever the overlay is
+        tooltip = tk.Label(
+            self.window,
+            text=self.text,
+            font=("Consolas", 10),
+            foreground="white",
+            background="#1F1F1F",
+            highlightthickness=1,
+            highlightbackground="gray",
+            justify=tk.LEFT,
+            wraplength=400,
+            padx=6,
+            pady=4,
+        )
+        self.tooltip = tooltip
+
+        width, height = tooltip.winfo_reqwidth(), tooltip.winfo_reqheight()
+        icon_x = self.label.winfo_rootx() - self.window.winfo_rootx()
+        icon_y = self.label.winfo_rooty() - self.window.winfo_rooty()
+
+        x = max(0, min(icon_x, self.window.winfo_width() - width))
+        # Never on top of the icon: that would send <Leave> and make it flicker
+        y = icon_y + self.label.winfo_height() + 4
+        if y + height > self.window.winfo_height():
+            y = max(0, icon_y - height - 4)
+
+        tooltip.place(x=x, y=y)
+
+    def _hide(self) -> None:
+        if self.tooltip is not None:
+            self.tooltip.destroy()
+            self.tooltip = None
+
+
 class KeybindSelector(ToggleButton):  # pragma: no coverage
     ACTIVE_KEYBIND_SELECTOR: "KeybindSelector | None" = None
 
