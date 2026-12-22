@@ -6,7 +6,7 @@ from collections.abc import Iterable
 from prism.flashlight.auth.manager import AuthManager
 from prism.overlay.behaviour import get_cached_player_or_enqueue_request, should_redraw
 from prism.overlay.controller import OverlayController
-from prism.overlay.directories import CACHE_DIR
+from prism.overlay.directories import TABCAP_CAPTURES_DIR
 from prism.overlay.microsoft_account import MicrosoftAccount
 from prism.overlay.output.cells import InfoCellValue
 from prism.overlay.output.overlay.stats_overlay import StatsOverlay
@@ -269,7 +269,7 @@ def run_overlay(
     tabcap = None
     if capture_supported():
         # Started also when storing is off: it still deletes old captures
-        store = CaptureStore(CACHE_DIR / "tabcap" / "captures")
+        store = CaptureStore(TABCAP_CAPTURES_DIR)
         store.start()
         tabcap = TabcapWorker(
             lambda: controller.state,

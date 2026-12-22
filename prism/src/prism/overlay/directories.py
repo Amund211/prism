@@ -34,6 +34,7 @@ def get_dirs() -> PrismDirs:
 dirs = get_dirs()
 
 CACHE_DIR = dirs.cache_dir
+TABCAP_CAPTURES_DIR = CACHE_DIR / "tabcap" / "captures"
 LOGDIR = dirs.log_dir
 CONFIG_DIR = dirs.config_dir
 DEFAULT_SETTINGS_PATH = dirs.settings_path

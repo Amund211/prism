@@ -463,7 +463,7 @@ def fill_missing_settings(
     )
 
     tabcap_store_captures, settings_updated = get_boolean_setting(
-        incomplete_settings, "tabcap_store_captures", settings_updated, default=True
+        incomplete_settings, "tabcap_store_captures", settings_updated, default=False
     )
 
     autowho, settings_updated = get_boolean_setting(

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from prism.overlay.behaviour import update_settings
 from prism.overlay.controller import OverlayController
+from prism.overlay.directories import TABCAP_CAPTURES_DIR
 from prism.overlay.keybinds import AlphanumericKey, Key
 from prism.overlay.microsoft_account import (
     MANAGE_SIGNINS_URL,
@@ -39,6 +40,7 @@ from prism.overlay.output.config import (
     default_levels_for_sort_order,
 )
 from prism.overlay.output.overlay.gui_components import (
+    InfoIcon,
     KeybindSelector,
     OrderedMultiSelect,
     ScrollableFrame,
@@ -300,24 +302,16 @@ class UrchinSettings:
 
 class UrchinSection:  # pragma: nocover
     def __init__(self, parent: "SettingsPage") -> None:
-        self.frame = parent.make_section("Urchin API")
-        self.frame.columnconfigure(0, weight=0)
-
-        info_label = tk.Label(
-            self.frame,
-            text=(
+        self.frame = parent.make_section(
+            "Urchin API",
+            info=(
                 "Prism uses the Urchin API to check if players are known cheaters or "
-                "snipers.\nThis works out of the box, but you can provide your own API "
-                "key to get access to your private tags.\n"
+                "snipers.\n\nThis works out of the box, but you can provide your own "
+                "API key to get access to your private tags.\n\n"
                 "Visit https://urchin.ws/ for more information."
             ),
-            font=("Consolas", 10),
-            foreground="white",
-            background="black",
         )
-        info_label.bind("<Configure>", lambda e: info_label.config(wraplength=400))
-        info_label.grid(row=0, columnspan=4)
-        parent.make_widgets_scrollable(info_label)
+        self.frame.columnconfigure(0, weight=0)
 
         api_key_label = tk.Label(
             self.frame,
@@ -781,8 +775,13 @@ class PlayerListSection:  # pragma: nocover
 
         self.frame = parent.make_section(
             "Read the player list",
-            "Read the player list from a screenshot when you press the show on tab "
-            "hotkey",
+            info=(
+                "When you press the show on tab hotkey, Prism takes a screenshot and "
+                "reads the players and teams from the player list.\n\n"
+                "The screenshot is read on your computer and is never uploaded. Prism "
+                "only looks up the stats of the players it finds, the same as for "
+                "players from chat."
+            ),
         )
         self.frame.columnconfigure(0, weight=0)
 
@@ -835,14 +834,23 @@ class PlayerListSection:  # pragma: nocover
 
         tabcap_store_captures_label = tk.Label(
             self.frame,
-            text="Keep screenshots for 30 days:\n*Local only, max 2 GB*",
-            font=("Consolas", 10),
+            text="Keep screenshots: ",
+            font=("Consolas", 12),
             foreground="white",
             background="black",
         )
         tabcap_store_captures_label.grid(row=3, column=0, sticky=tk.E)
         self.tabcap_store_captures_toggle = ToggleButton(self.frame)
         self.tabcap_store_captures_toggle.button.grid(row=3, column=1)
+        parent.make_info_icon(
+            self.frame,
+            "Saves each screenshot, and what Prism read from it, on your computer. "
+            "This helps to find out why a player list was read wrong.\n\n"
+            "The screenshots show all your monitors, not only the game. They are "
+            "never uploaded. Prism deletes them after 30 days, or earlier if they "
+            "use more than 2 GB.\n\n"
+            f"Folder: {TABCAP_CAPTURES_DIR}",
+        ).grid(row=3, column=2, padx=(5, 0))
         parent.make_widgets_scrollable(
             tabcap_store_captures_label,
             self.tabcap_store_captures_toggle.button,
@@ -901,24 +909,16 @@ class DiscordSettings:
 
 class DiscordSection:  # pragma: nocover
     def __init__(self, parent: "SettingsPage") -> None:
-        self.frame = parent.make_section("Discord Settings")
-        self.frame.columnconfigure(0, weight=0)
-
-        info_label = tk.Label(
-            self.frame,
-            text=(
+        self.frame = parent.make_section(
+            "Discord Settings",
+            info=(
                 "Go to Discord settings -> Activity Privacy and enable "
-                "Display current activity as a status message. Make sure to start the "
-                "overlay before any other application that sets your status "
+                "Display current activity as a status message.\n\nMake sure to start "
+                "the overlay before any other application that sets your status "
                 "(like Lunar client)."
             ),
-            font=("Consolas", 10),
-            foreground="white",
-            background="black",
         )
-        info_label.bind("<Configure>", lambda e: info_label.config(wraplength=400))
-        info_label.grid(row=0, columnspan=2)
-        parent.make_widgets_scrollable(info_label)
+        self.frame.columnconfigure(0, weight=0)
 
         discord_rich_presence_label = tk.Label(
             self.frame,
@@ -1019,26 +1019,10 @@ class PerformanceSection:  # pragma: nocover
         self.frame = parent.make_section("Performance Settings")
         self.frame.columnconfigure(0, weight=0)
 
-        stats_thread_explanation_label = tk.Label(
-            self.frame,
-            text=(
-                "How many players the overlay tries to download stats for at the same "
-                "time. Try decreasing this if the overlay is lagging. REQUIRES RESTART!"
-            ),
-            font=("Consolas", 10),
-            foreground="white",
-            background="black",
-        )
-        stats_thread_explanation_label.bind(
-            "<Configure>",
-            lambda e: stats_thread_explanation_label.config(wraplength=400),
-        )
-        stats_thread_explanation_label.grid(row=5, column=0, columnspan=3)
-
         stats_thread_count_label = tk.Label(
             self.frame,
-            text="Stats threads: ",
-            font=("Consolas", 12),
+            text="Stats threads:\n*Requires restart*",
+            font=("Consolas", 10),
             foreground="white",
             background="black",
         )
@@ -1071,8 +1055,13 @@ class PerformanceSection:  # pragma: nocover
         )
         reset_button.grid(row=6, column=2)
 
+        parent.make_info_icon(
+            self.frame,
+            "How many players the overlay tries to download stats for at the same "
+            "time. Try decreasing this if the overlay is lagging.",
+        ).grid(row=6, column=3, padx=(5, 0))
+
         parent.make_widgets_scrollable(
-            stats_thread_explanation_label,
             stats_thread_count_label,
             stats_thread_count_scale,
             reset_button,
@@ -1154,18 +1143,20 @@ class DisplaySection:  # pragma: nocover
 
         hide_from_screen_capture_label = tk.Label(
             self.frame,
-            text=(
-                "Hide from screen capture:\n"
-                "*Also from OBS and screen share.*\n"
-                "*Helps reading the player list. Windows only*"
-            ),
-            font=("Consolas", 10),
+            text="Hide from screen capture: ",
+            font=("Consolas", 12),
             foreground="white",
             background="black",
         )
         hide_from_screen_capture_label.grid(row=2, column=0, sticky=tk.E)
         self.hide_from_screen_capture_toggle = ToggleButton(self.frame)
         self.hide_from_screen_capture_toggle.button.grid(row=2, column=1)
+        parent.make_info_icon(
+            self.frame,
+            "Hides the overlay from screenshots, OBS and screen share. This helps "
+            "Prism read the player list, because the overlay does not cover it.\n\n"
+            "Windows only.",
+        ).grid(row=2, column=2, padx=(5, 0), sticky=tk.W)
         parent.make_widgets_scrollable(
             hide_from_screen_capture_label,
             self.hide_from_screen_capture_toggle.button,
@@ -1827,19 +1818,36 @@ class SettingsPage:  # pragma: nocover
         for widget in widgets:
             self.scrollable_settings_frame.register_scrollarea(widget)
 
+    def make_info_icon(self, frame: tk.Frame, text: str) -> tk.Label:
+        """Make an icon that shows `text` on hover. The caller must place it"""
+        label = InfoIcon(frame, text).label
+        self.make_widgets_scrollable(label)
+        return label
+
     def make_section(
-        self, section_header: str, subtitle: str | None = None
+        self,
+        section_header: str,
+        subtitle: str | None = None,
+        *,
+        info: str | None = None,
     ) -> tk.Frame:
         """Make a settings section with a header and a frame for the settings"""
+        header_frame = tk.Frame(
+            self.scrollable_settings_frame.content_frame, background="black"
+        )
+        header_frame.pack(side=tk.TOP, pady=(5, 0))
         label = tk.Label(
-            self.scrollable_settings_frame.content_frame,
+            header_frame,
             text=section_header,
             font=("Consolas", 14),
             foreground="white",
             background="black",
         )
-        label.pack(side=tk.TOP, pady=(5, 0))
-        self.make_widgets_scrollable(label)
+        label.pack(side=tk.LEFT)
+        self.make_widgets_scrollable(header_frame, label)
+
+        if info is not None:
+            self.make_info_icon(header_frame, info).pack(side=tk.LEFT, padx=(5, 0))
 
         if subtitle is not None:
             subtitle_label = tk.Label(
