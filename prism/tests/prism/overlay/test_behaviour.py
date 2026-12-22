@@ -495,6 +495,7 @@ def test_update_settings_everything_changed() -> None:
         disable_overrideredirect=True,
         hide_with_alpha=True,
         alpha_hundredths=20,
+        show_settings_preview=False,
         # NOTE: Don't expect to update version info through update_settings
         #       but testing this here regardless
         last_version=VERSION_STRING,

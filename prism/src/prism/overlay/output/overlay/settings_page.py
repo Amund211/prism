@@ -45,6 +45,7 @@ from prism.overlay.output.overlay.gui_components import (
     OrderedMultiSelect,
     ScrollableFrame,
     ToggleButton,
+    Tooltip,
 )
 from prism.overlay.output.overlay.stats_table_preview import StatsTablePreview
 from prism.overlay.output.overlay.utils import open_url
@@ -1739,9 +1740,9 @@ class SettingsPage:  # pragma: nocover
         cancel_button.pack(side=tk.RIGHT, padx=(0, 5))
 
         # A frame for the settings
-        settings_frame_wrapper = tk.Frame(self.frame, background="black")
+        self.settings_frame_wrapper = tk.Frame(self.frame, background="black")
         self.scrollable_settings_frame = ScrollableFrame(
-            settings_frame_wrapper, max_height=600
+            self.settings_frame_wrapper, max_height=600
         )
         self.scrollable_settings_frame.container_frame.pack(side=tk.TOP, fill=tk.BOTH)
 
@@ -1754,7 +1755,22 @@ class SettingsPage:  # pragma: nocover
             ).sort_order,
             get_current_player=self._get_current_player_for_preview,
         )
-        self.preview.frame.pack(side=tk.RIGHT, fill=tk.Y, padx=(5, 0))
+
+        # Placed on the canvas, not in its content, so it does not scroll
+        self.preview_button = tk.Button(
+            self.scrollable_settings_frame.canvas,
+            font=("Consolas", 14),
+            foreground="white",
+            background="#3F3F3F",
+            command=self._toggle_preview,
+            relief="flat",
+            cursor="hand2",
+            padx=6,
+            pady=0,
+        )
+        self.preview_button.place(relx=1, x=-5, y=5, anchor=tk.NE)
+        self.preview_button_tooltip = Tooltip(self.preview_button, "")
+        self.make_widgets_scrollable(self.preview_button)
 
         SupportSection(self)
         self.microsoft_account_section = MicrosoftAccountSection(
@@ -1777,13 +1793,35 @@ class SettingsPage:  # pragma: nocover
             on_change=self._refresh_preview,
         )
 
-        settings_frame_wrapper.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
+        self.settings_frame_wrapper.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
+        self._set_preview_shown(self.controller.settings.show_settings_preview)
 
         self._preview_active = True
 
     def poll(self) -> None:
         """Show state changed by other threads. Called while the page is open."""
         self.microsoft_account_section.update()
+
+    def _toggle_preview(self) -> None:
+        """Show/hide the preview. Saved in on_save"""
+        self._set_preview_shown(not self._preview_shown)
+
+    def _set_preview_shown(self, shown: bool) -> None:
+        self._preview_shown = shown
+        if shown:
+            # Before the settings, which take all the space that is left
+            self.preview.frame.pack(
+                side=tk.RIGHT,
+                fill=tk.Y,
+                padx=(5, 0),
+                before=self.settings_frame_wrapper,
+            )
+        else:
+            self.preview.frame.pack_forget()
+        self.preview_button.configure(text="»" if shown else "«")
+        self.preview_button_tooltip.text = (
+            "Hide the stats table preview" if shown else "Show the stats table preview"
+        )
 
     def _trace_for_preview(self, var: tk.Variable) -> None:
         """Attach a write-trace that refreshes the preview when `var` changes."""
@@ -1938,6 +1976,7 @@ class SettingsPage:  # pragma: nocover
                 GraphicsSettings(alpha_hundredths=settings.alpha_hundredths)
             )
             self.stats_section.set(settings.rating_configs)
+            self._set_preview_shown(settings.show_settings_preview)
 
     def on_open(self) -> None:
         """Show the latest account state when the user opens the settings page"""
@@ -2023,6 +2062,7 @@ class SettingsPage:  # pragma: nocover
             disable_overrideredirect=disable_overrideredirect,
             hide_with_alpha=hide_with_alpha,
             alpha_hundredths=graphics_settings.alpha_hundredths,
+            show_settings_preview=self._preview_shown,
             last_version=last_version,
             greatest_version=greatest_version,
         )

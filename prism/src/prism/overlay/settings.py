@@ -78,6 +78,7 @@ class SettingsDict(TypedDict):
     disable_overrideredirect: bool
     hide_with_alpha: bool
     alpha_hundredths: int
+    show_settings_preview: bool
     last_version: str
     greatest_version: str
 
@@ -130,6 +131,7 @@ class Settings:
     disable_overrideredirect: bool
     hide_with_alpha: bool
     alpha_hundredths: int
+    show_settings_preview: bool
     last_version: str
     greatest_version: str
 
@@ -193,6 +195,7 @@ class Settings:
             disable_overrideredirect=source["disable_overrideredirect"],
             hide_with_alpha=source["hide_with_alpha"],
             alpha_hundredths=source["alpha_hundredths"],
+            show_settings_preview=source["show_settings_preview"],
             write_settings_file_utf8=write_settings_file_utf8,
             last_version=source["last_version"],
             greatest_version=source["greatest_version"],
@@ -233,6 +236,7 @@ class Settings:
             "disable_overrideredirect": self.disable_overrideredirect,
             "hide_with_alpha": self.hide_with_alpha,
             "alpha_hundredths": self.alpha_hundredths,
+            "show_settings_preview": self.show_settings_preview,
             "last_version": self.last_version,
             "greatest_version": self.greatest_version,
         }
@@ -274,6 +278,7 @@ class Settings:
         self.disable_overrideredirect = new_settings["disable_overrideredirect"]
         self.hide_with_alpha = new_settings["hide_with_alpha"]
         self.alpha_hundredths = new_settings["alpha_hundredths"]
+        self.show_settings_preview = new_settings["show_settings_preview"]
         self.last_version = new_settings["last_version"]
         self.greatest_version = new_settings["greatest_version"]
 
@@ -545,6 +550,10 @@ def fill_missing_settings(
         settings_updated = True
         alpha_hundredths = 80
 
+    show_settings_preview, settings_updated = get_boolean_setting(
+        incomplete_settings, "show_settings_preview", settings_updated, default=True
+    )
+
     return {
         "user_id": user_id,
         "hypixel_api_key": hypixel_api_key,
@@ -579,6 +588,7 @@ def fill_missing_settings(
         "disable_overrideredirect": disable_overrideredirect,
         "hide_with_alpha": hide_with_alpha,
         "alpha_hundredths": alpha_hundredths,
+        "show_settings_preview": show_settings_preview,
         "last_version": last_version,
         "greatest_version": greatest_version,
     }, settings_updated
