@@ -85,6 +85,7 @@ def make_settings_dict(
     disable_overrideredirect: bool | None = None,
     hide_with_alpha: bool | None = None,
     alpha_hundredths: int | None = None,
+    show_settings_preview: bool | None = None,
     last_version: str | None = None,
     greatest_version: str | None = None,
 ) -> SettingsDict:
@@ -148,6 +149,7 @@ def make_settings_dict(
         ),
         "hide_with_alpha": value_or_default(hide_with_alpha, default=False),
         "alpha_hundredths": value_or_default(alpha_hundredths, default=80),
+        "show_settings_preview": value_or_default(show_settings_preview, default=True),
         "last_version": value_or_default(last_version, default=VERSION_STRING),
         "greatest_version": value_or_default(greatest_version, default=VERSION_STRING),
     }
@@ -191,6 +193,7 @@ settings_to_dict_cases: tuple[tuple[Settings, SettingsDict], ...] = (
             disable_overrideredirect=True,
             hide_with_alpha=True,
             alpha_hundredths=80,
+            show_settings_preview=True,
             write_settings_file_utf8=lambda: io.StringIO(),
             last_version=VERSION_STRING,
             greatest_version="v123.123.0",
@@ -233,6 +236,7 @@ settings_to_dict_cases: tuple[tuple[Settings, SettingsDict], ...] = (
             "disable_overrideredirect": True,
             "hide_with_alpha": True,
             "alpha_hundredths": 80,
+            "show_settings_preview": True,
             "last_version": VERSION_STRING,
             "greatest_version": "v123.123.0",
         },
@@ -272,6 +276,7 @@ settings_to_dict_cases: tuple[tuple[Settings, SettingsDict], ...] = (
             disable_overrideredirect=False,
             hide_with_alpha=False,
             alpha_hundredths=30,
+            show_settings_preview=False,
             write_settings_file_utf8=lambda: io.StringIO(),
             last_version=VERSION_STRING,
             greatest_version=VERSION_STRING,
@@ -314,6 +319,7 @@ settings_to_dict_cases: tuple[tuple[Settings, SettingsDict], ...] = (
             "disable_overrideredirect": False,
             "hide_with_alpha": False,
             "alpha_hundredths": 30,
+            "show_settings_preview": False,
             "last_version": VERSION_STRING,
             "greatest_version": VERSION_STRING,
         },
@@ -561,6 +567,7 @@ fill_settings_test_cases: tuple[
             "disable_overrideredirect": True,
             "hide_with_alpha": True,
             "alpha_hundredths": 40,
+            "show_settings_preview": False,
             "last_version": VERSION_STRING,
             "greatest_version": "v123.123.0-dev",
         },
@@ -599,6 +606,7 @@ fill_settings_test_cases: tuple[
             disable_overrideredirect=True,
             hide_with_alpha=True,
             alpha_hundredths=40,
+            show_settings_preview=False,
             last_version=VERSION_STRING,
             greatest_version="v123.123.0-dev",
         ),
@@ -690,6 +698,12 @@ fill_settings_test_cases: tuple[
     (
         # Invalid type: the default
         {"hide_from_screen_capture": "yes"},
+        make_settings_dict(),
+        True,
+    ),
+    (
+        # Invalid type: the default
+        {"show_settings_preview": "yes"},
         make_settings_dict(),
         True,
     ),
