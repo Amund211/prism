@@ -1740,9 +1740,9 @@ class SettingsPage:  # pragma: nocover
         cancel_button.pack(side=tk.RIGHT, padx=(0, 5))
 
         # A frame for the settings
-        self.settings_frame_wrapper = tk.Frame(self.frame, background="black")
+        settings_frame_wrapper = tk.Frame(self.frame, background="black")
         self.scrollable_settings_frame = ScrollableFrame(
-            self.settings_frame_wrapper, max_height=600
+            settings_frame_wrapper, max_height=600
         )
         self.scrollable_settings_frame.container_frame.pack(side=tk.TOP, fill=tk.BOTH)
 
@@ -1793,7 +1793,7 @@ class SettingsPage:  # pragma: nocover
             on_change=self._refresh_preview,
         )
 
-        self.settings_frame_wrapper.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
+        settings_frame_wrapper.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
         self._set_preview_shown(self.controller.settings.show_settings_preview)
 
         self._preview_active = True
@@ -1809,12 +1809,9 @@ class SettingsPage:  # pragma: nocover
     def _set_preview_shown(self, shown: bool) -> None:
         self._preview_shown = shown
         if shown:
-            # Before the settings, which take all the space that is left
+            # Before the controls, so Save and Cancel stay below the settings
             self.preview.frame.pack(
-                side=tk.RIGHT,
-                fill=tk.Y,
-                padx=(5, 0),
-                before=self.settings_frame_wrapper,
+                side=tk.RIGHT, fill=tk.Y, padx=(5, 0), before=self.controls_frame
             )
         else:
             self.preview.frame.pack_forget()
