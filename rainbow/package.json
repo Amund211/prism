@@ -75,7 +75,7 @@
         "oxfmt": "0.82.0",
         "oxlint": "1.97.0",
         "oxlint-tsgolint": "7.0.2009",
-        "playwright": "1.65.1",
+        "playwright": "1.66.1",
         "typescript": "7.0.2",
         "vite": "8.4.2",
         "vite-plugin-react-click-to-component": "4.3.0",
